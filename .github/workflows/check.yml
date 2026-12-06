@@ -1,0 +1,23 @@
+name: Check shader sources
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest
+      - name: Rebuild the checked-in shader
+        run: |
+          python3 src/gen_routes.py --out out/routes.json --grid 5 --seeds 20261205 20261209 20261221
+          python3 validate_routes.py
+          python3 make_shader.py
+          git diff --exit-code -- proto/pipes-shared.glsl
