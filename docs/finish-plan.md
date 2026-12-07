@@ -13,6 +13,39 @@ preview**, not exact OSR2 scheduling. No emulator work is planned for
 this preview. The remaining evidence gates below apply to an exact
 reference claim, not to shipping the independent approximation locally.
 
+### Local finish line
+
+1. Keep the frozen Single output byte-identical and Single as the
+   default. Synthetic Multiple must visibly grow two distinct routes,
+   fill the scene, clear to black, and restart.
+2. Provide one command to render and play either mode, plus a
+   render-only option. Every invocation must write a fresh directory;
+   if playback fails after rendering, report where the movie was saved.
+3. Verify both modes through the launcher and record what the display
+   check actually established. Keep PaperToy and the public GLSL
+   shader unchanged. Leave full OSR2 fidelity and the uninterrupted
+   reference comparison unclaimed.
+
+In a same-seed checkpoint comparison at 640×480, Single starts with
+one visible blue pipe and Multiple has separate blue and yellow growth
+almost immediately. Both build recognizable dense fields; the tested
+Multiple scene did not need a pacing or density change to distinguish
+it from Single. This compares still frames at equal playback times,
+not a continuous visual review.
+
+The local handoff is ready: `python3 -m tools.preview_pipes` renders
+and plays Single, `--mode multiple` selects the two-tip preview, and
+`--no-play` saves without opening a player. The clean source archive
+passed the 974-test suite (3 skips), 29 scoped launcher and smoke
+tests, and both rendered smoke modes. The launcher regenerated the
+expected replay bytes for both modes. Its 640×480 Multiple movie
+matched all 2,158 previously checked decoded frames. FFplay launched
+and exited with the dummy display on Single; a forced player failure
+returned an error and preserved a decodable movie. The browser route
+could not reach the local preview, so visible desktop playback and
+uninterrupted comparison remain unsigned. The handoff does not claim
+exact OSR2 fidelity.
+
 **Single handoff:** Someone can generate and watch fresh seeded scenes
 from a source-only checkout. The frozen candidate grows new routes, retains
 old pipes, builds visual density, clears and restarts at both tested sizes.

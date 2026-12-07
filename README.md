@@ -72,9 +72,22 @@ small rendered smoke check that does not require Wine.
 
 ## Watch the independent preview
 
-This developer preview generates new routes from a seed. It is separate
-from the GLSL prototype above and needs no original saver files. Run from
-the checkout with Python 3, Mesa software OpenGL/EGL, and FFmpeg with FFV1:
+From the checkout, run one of these commands with Python 3, Mesa software
+OpenGL/EGL, and FFmpeg with FFV1. Install FFplay to open the movie automatically:
+
+```sh
+python3 -m tools.preview_pipes
+python3 -m tools.preview_pipes --mode multiple
+python3 -m tools.preview_pipes --mode multiple --seed 20261207 --no-play
+```
+
+Each run generates a finite two-scene movie in a new directory under `out/`.
+It plays once at normal speed unless you pass `--no-play`, which prints the
+saved path without opening a player. This standalone preview needs no
+original saver files and does not change PaperToy.
+If playback fails, the launcher reports where it saved the finished movie.
+
+To generate the replay and render it in separate steps:
 
 ```sh
 mkdir -p out
@@ -88,7 +101,7 @@ python3 render_seeded_preview.py "$run/replay.json" "$run/preview.mkv" \
 Open `preview.mkv` in a Matroska/FFV1 player. The [finish plan](docs/finish-plan.md)
 records what matched the Wine reference and what remains approximate.
 
-The recipe defaults to Single. To try the experimental Multiple mode,
+The recipe defaults to Single. To use Multiple with the separate steps,
 add `"mode":"multiple"` to the JSON and use a fresh output directory.
 Two tips take turns growing on a shared lattice, and finished pipes
 stay visible until the scene clears. The original trace supports

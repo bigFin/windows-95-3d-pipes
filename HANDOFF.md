@@ -18,6 +18,10 @@ visual pacing comparison is not signed off. The standalone preview also
 offers experimental `"mode":"multiple"`; two tips take turns growing.
 Exact Multiple behavior remains unverified and does not gate either preview.
 
+Run `python3 -m tools.preview_pipes` for a new Single movie and playback,
+or add `--mode multiple` for the approximate two-tip mode. Add
+`--no-play` to render without opening a player.
+
 ## Historical public prototype
 
 - The public prototype baseline was `0982eff`. [CI passed](https://github.com/bigFin/windows-95-3d-pipes/actions/runs/47594326828).
