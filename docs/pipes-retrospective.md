@@ -58,6 +58,42 @@ backends, in an odd-sized viewport, and through PaperToy's clear and
 restart. Some other bit-packed variants ran
 faster on the GPU but slowed down software rendering, so we left them out.
 
+### Does the walk or the drawing cost more?
+
+We rendered a checksum of the route instead of drawing it. The scratch
+shader kept the same grid walk, clock and early scene tests. At each
+checkpoint, every surviving pixel on both renderers produced the same
+checksum. The checksum differed between checkpoints.
+
+| Offscreen renderer | Main shader | Route checksum only |
+| --- | ---: | ---: |
+| Ryzen 5 5600X, 4-thread llvmpipe, 640×480 | 113.8 ms | 108.5 ms |
+| RTX 3090, 1920×1080 | 8.01 ms | 5.25 ms |
+
+These are averages of four per-checkpoint medians. Removing drawing
+changes what the compiler generates, so subtracting the columns would
+not give the cost of drawing. The probe does show that the route alone
+is expensive, especially in software.
+
+We also reused the occupancy word read by each successful probe when
+marking the next cell. Captured frames matched byte for byte. In two
+matched runs, this reduced render time on llvmpipe by 14–15% but added
+about 5% on the RTX 3090. Keeping the current word in a scalar and
+flushing it only when leaving that word was flat on the CPU and 7%
+slower on the GPU. The default shader stayed unchanged: our bar was
+at least a 10% gain on one backend and no repeatable regression above
+3% on the other.
+
+We also counted operations for a generator that grows straight runs
+instead of picking one move at a time. Of 160 fixed seeds, 77 filled
+the same 193-cell budget in both versions. On those pairs, the run
+version went from 1.356 to 1.344 neighbor probes per cell: less than
+1% fewer. It could batch some occupancy writes and submit fewer straight
+pieces before culling, but some layouts were substantially sparser.
+That was a CPU model, not a shader timing. We kept the current walk.
+If we revisit the geometry savings, we'll try merging straight pieces
+from the existing walk first rather than changing the routes.
+
 ## What we'd do again
 
 - **Keep the slow, readable reference.** It makes a faster result testable.
