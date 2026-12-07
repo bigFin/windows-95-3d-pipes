@@ -440,6 +440,17 @@ screen-pixmap snapshot taken *before* `GetImage` validation with the
 normal root read. Include a control where validation changes the
 pixels, and do not accept unexplained writes or buffer overflow.
 
+The screen snapshot control confirmed the hazard: painting an
+automatically redirected child immediately before a full-root read
+left the old image in the framebuffer until `SourceValidate`
+repainted it. The stored before/after RGB hashes differed, and the
+read returned the new pixels. In both stock Wine swap fixtures, all
+11 before/after pairs agreed within each fixture, and the final hash
+matched the independent root read. That rules out a validation
+repaint at those sampled endpoints only. The unrelated dispatches
+and possible work outside dispatch still prevent a full write-coverage
+claim. No new original capture was used.
+
 If the diagnostic yields usable visible growth, use it to define a separate
 Multiple implementation and verify it against another usable observation.
 If it still cannot qualify the display or support a growth claim, report
