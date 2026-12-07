@@ -37,6 +37,27 @@ comparison of identical scenes. We checked foreground coverage, inspected
 the shapes side by side, and tested the joins. The short bends were a
 real visual cost even where coverage was nearly identical.
 
+### A second pass without changing the picture
+
+We kept the route and renderer fixed and tried cheaper ways to do the same
+work. Tighter elbow bounds, earlier depth rejection and normalizing only
+the winning hit did not materially improve render time. Swapping the
+occupancy array for four vector banks slowed down both tested renderers.
+Queuing candidate pipe pieces separately from the walk was about three
+times slower on the RTX 3090. The extra data movement mattered more than
+the cleaner split in the source code.
+
+The useful change was smaller: when testing a move, read only the one
+coordinate that could cross a grid face. This avoided building a full
+six-face mask at each node. It kept the same random choices and sampled
+pixels. Across the same four checkpoints, the RTX 3090 went from
+8.92 to 7.88 ms at 1080p in the confirmation run. CPU rendering at
+640×480 was effectively unchanged (113.3 to 114.2 ms). We checked all
+3,072 cell/direction pairs, then compared rendered pixels on both
+backends, in an odd-sized viewport, and through PaperToy's clear and
+restart. Some other bit-packed variants ran
+faster on the GPU but slowed down software rendering, so we left them out.
+
 ## What we'd do again
 
 - **Keep the slow, readable reference.** It makes a faster result testable.

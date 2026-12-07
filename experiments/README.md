@@ -12,12 +12,12 @@ covered 73–101% as many foreground pixels as the main shader at the same
 times. They are independently generated layouts, not a pixel-for-pixel
 comparison.
 
-| Offscreen renderer | Previous main shader | Current main shader | Block shader |
+| Offscreen renderer | Original walk | Indexed walk | Block shader |
 | --- | ---: | ---: | ---: |
 | Ryzen 5 5600X, 4-thread llvmpipe, 640×480 | 304.0 ms | 114.1 ms | 63.4 ms |
 | RTX 3090, 1920×1080 | 9.36 ms | 8.78 ms | 4.28 ms |
 
-The current main shader uses a cell number and six fixed offsets to check
+The indexed walk uses a cell number and six fixed offsets to check
 neighbors instead of recomputing three coordinates for every direction.
 It rendered byte-identical captures to the previous main shader at all four
 timed checkpoints on both backends. The small GPU gain is from one local

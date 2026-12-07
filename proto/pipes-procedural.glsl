@@ -34,23 +34,22 @@ ivec3 pipesCell(int id) {
     return ivec3(id & 7, (id >> 3) & 7, id >> 6);
 }
 
-bool pipesOpen(int id, int dir, uint boundary, in uint used[16]) {
-    if ((boundary & (1u << uint(dir))) != 0u) return false;
+bool pipesOpen(int id, int dir, in uint used[16]) {
+    // Only the coordinate along this move can cross a grid face.
+    int coord = (id >> (3 * (dir >> 1))) & 7;
+    if (coord == ((dir & 1) == 0 ? 7 : 0)) return false;
     int next = id + PIPES_OFFSET[dir];
     return (used[next >> 5] & (1u << uint(next & 31))) == 0u;
 }
 
-int pipesNext(int id, ivec3 cell, int heading, uint randomBits, in uint used[16]) {
-    uint boundary = uint(cell.x == 7) | (uint(cell.x == 0) << 1u) |
-                    (uint(cell.y == 7) << 2u) | (uint(cell.y == 0) << 3u) |
-                    (uint(cell.z == 7) << 4u) | (uint(cell.z == 0) << 5u);
+int pipesNext(int id, int heading, uint randomBits, in uint used[16]) {
     bool straight = heading >= 0 && ((randomBits >> 4u) & 7u) < 3u;
-    if (straight && pipesOpen(id, heading, boundary, used)) return heading;
+    if (straight && pipesOpen(id, heading, used)) return heading;
     int dir = int(randomBits % 6u);
     int stride = (randomBits & 8u) == 0u ? 1 : -1;
     int back = heading < 0 ? -1 : (heading ^ 1);
     for (int k = 0; k < 6; ++k) {
-        if (dir != back && (!straight || dir != heading) && pipesOpen(id, dir, boundary, used))
+        if (dir != back && (!straight || dir != heading) && pipesOpen(id, dir, used))
             return dir;
         dir += stride;
         if (dir == 6) dir = 0;
@@ -185,7 +184,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
             used[id >> 5] |= 1u << uint(id & 31);
             seed = pipesMix(seed + 0x9e3779b9u);
             int next = (tick == visible || step == lengthLimit)
-                     ? -1 : pipesNext(id, cell, heading, seed, used);
+                     ? -1 : pipesNext(id, heading, seed, used);
             vec3 center = (vec3(cell) - 3.5) * PIPES_STEP;
             if (all(lessThanEqual(abs(center.xy - p * (eye.z - center.z)), cellGuard)) &&
                 pipesShape(eye, ray, inverseRay, center, heading, next, best, normal))
