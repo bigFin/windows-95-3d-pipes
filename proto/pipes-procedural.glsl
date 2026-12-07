@@ -1,0 +1,199 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Procedural 3D Pipes, Single mode. Paste into PaperToy as-is.
+// Change this seed to get a different sequence of generated layouts.
+#define PIPES_SEED 20261207u
+
+const float PIPES_CYCLE = 14.0;
+const float PIPES_GROW = 12.0;
+const float PIPES_CLEAR = 1.4;
+const float PIPES_STEP = 6.0;
+const float PIPES_RADIUS = 0.78;
+const float PIPES_BEND = 1.4;
+const int PIPES_TICKS = 192;
+const int PIPES_ROUTES = 8;
+const ivec3 PIPES_DIR[6] = ivec3[6](
+    ivec3(1,0,0), ivec3(-1,0,0), ivec3(0,1,0),
+    ivec3(0,-1,0), ivec3(0,0,1), ivec3(0,0,-1));
+const vec3 PIPES_COLORS[7] = vec3[7](
+    vec3(0.84,0.035,0.04), vec3(0.045,0.27,0.94), vec3(0.04,0.68,0.13),
+    vec3(0.94,0.69,0.025), vec3(0.60,0.13,0.82), vec3(0.05,0.73,0.78),
+    vec3(0.74,0.74,0.77));
+
+uint pipesMix(uint h) {
+    // lowbias32, Chris Wellons (public domain).
+    h ^= h >> 16u;
+    h *= 0x7feb352du;
+    h ^= h >> 15u;
+    h *= 0x846ca68bu;
+    return h ^ (h >> 16u);
+}
+
+int pipesIndex(ivec3 cell) {
+    return cell.x + 8 * cell.y + 64 * cell.z;
+}
+
+int pipesNext(ivec3 cell, int heading, uint randomBits, in uint used[16]) {
+    // Favor runs without forcing them. Otherwise, sample every direction
+    // in a seeded order, so an early blocked direction never ends a pipe.
+    int first = int(randomBits % 6u);
+    int stride = (randomBits & 8u) == 0u ? 1 : 5;
+    bool favorStraight = heading >= 0 && ((randomBits >> 4u) & 7u) < 3u;
+    for (int k = 0; k < 7; ++k) {
+        if (k == 0 && !favorStraight) continue;
+        int dir = k == 0 ? heading : (first + (k - 1) * stride) % 6;
+        if (heading >= 0 && (dir == (heading ^ 1) || (k != 0 && favorStraight && dir == heading)))
+            continue;
+        ivec3 next = cell + PIPES_DIR[dir];
+        if (any(lessThan(next, ivec3(0))) || any(greaterThan(next, ivec3(7)))) continue;
+        int id = pipesIndex(next);
+        if ((used[id >> 5] & (1u << uint(id & 31))) == 0u) return dir;
+    }
+    return -1;
+}
+
+bool pipesBox(vec3 eye, vec3 inverseRay, vec3 lo, vec3 hi, float closest) {
+    vec3 a = (lo - eye) * inverseRay;
+    vec3 b = (hi - eye) * inverseRay;
+    vec3 nearT = min(a, b);
+    vec3 farT = max(a, b);
+    return max(1.0, max(nearT.x, max(nearT.y, nearT.z))) <=
+           min(closest, min(farT.x, min(farT.y, farT.z)));
+}
+
+bool pipesSphere(vec3 eye, vec3 ray, vec3 center, inout float best, inout vec3 normal) {
+    vec3 offset = eye - center;
+    float a = dot(ray, ray);
+    vec3 crossRay = cross(offset, ray);
+    float disc = a * PIPES_RADIUS * PIPES_RADIUS - dot(crossRay, crossRay);
+    if (disc < 0.0) return false;
+    float hit = (-dot(offset, ray) - sqrt(disc)) / a;
+    if (hit < 1.0 || hit > best) return false;
+    best = hit;
+    normal = normalize(offset + hit * ray);
+    return true;
+}
+
+bool pipesTube(vec3 eye, vec3 ray, vec3 start, vec3 end, inout float best, inout vec3 normal) {
+    vec3 axis = end - start;
+    float span = length(axis);
+    axis /= span;
+    vec3 offset = eye - start;
+    float longitudinal = dot(offset, axis), slope = dot(ray, axis);
+    vec3 across = offset - longitudinal * axis;
+    vec3 rayAcross = ray - slope * axis;
+    float a = dot(rayAcross, rayAcross);
+    vec3 crossRay = cross(across, rayAcross);
+    float disc = a * PIPES_RADIUS * PIPES_RADIUS - dot(crossRay, crossRay);
+    if (a <= 0.00000001 || disc < 0.0) return false;
+    float hit = (-dot(across, rayAcross) - sqrt(disc)) / a;
+    float z = longitudinal + hit * slope;
+    if (hit < 1.0 || hit > best || z < 0.0 || z > span) return false;
+    best = hit;
+    normal = normalize(across + hit * rayAcross);
+    return true;
+}
+
+bool pipesShape(vec3 eye, vec3 ray, vec3 inverseRay, vec3 center,
+                int incoming, int outgoing, inout float best, inout vec3 normal) {
+    vec3 a = incoming < 0 ? vec3(0.0) : vec3(PIPES_DIR[incoming]);
+    vec3 b = outgoing < 0 ? vec3(0.0) : vec3(PIPES_DIR[outgoing]);
+    vec3 entry = center - (PIPES_STEP * 0.5) * a;
+    vec3 exitPoint = center + (PIPES_STEP * 0.5) * b;
+    if (!pipesBox(eye, inverseRay, min(min(entry, exitPoint), center) - PIPES_RADIUS,
+                                  max(max(entry, exitPoint), center) + PIPES_RADIUS, best))
+        return false;
+    bool hit = false;
+    if (incoming < 0) hit = pipesSphere(eye, ray, center, best, normal);
+    if (incoming < 0 && outgoing < 0) return hit;
+    if (incoming < 0 || outgoing < 0 || incoming == outgoing)
+        return pipesTube(eye, ray, entry, exitPoint, best, normal) || hit;
+
+    vec3 x = center - PIPES_BEND * a;
+    vec3 y = center + PIPES_BEND * b;
+    if (pipesTube(eye, ray, entry, x, best, normal)) hit = true;
+    // Four chords follow a quarter circle; round their joins to avoid gaps.
+    vec3 arcCenter = x + PIPES_BEND * b;
+    vec3 prior = x;
+    for (int i = 1; i <= 4; ++i) {
+        float angle = float(i) * 0.3926990817;
+        vec3 point = i == 4 ? y : arcCenter + PIPES_BEND * (a * sin(angle) - b * cos(angle));
+        if (pipesTube(eye, ray, prior, point, best, normal)) hit = true;
+        if (pipesSphere(eye, ray, prior, best, normal)) hit = true;
+        prior = point;
+    }
+    if (pipesSphere(eye, ray, y, best, normal)) hit = true;
+    if (pipesTube(eye, ray, y, exitPoint, best, normal)) hit = true;
+    return hit;
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+    fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+    float time = max(iTime, 0.0);
+    float scene = floor(time / PIPES_CYCLE);
+    float phase = time - scene * PIPES_CYCLE;
+    if (phase >= PIPES_GROW + PIPES_CLEAR) return;
+    // Split the scene number into two limbs before conversion to uint.
+    // In practice the host's float clock loses frame precision much earlier.
+    uint seed = pipesMix(PIPES_SEED + uint(mod(scene, 65536.0))
+                          + uint(mod(floor(scene / 65536.0), 65536.0)) * 65536u);
+    vec2 p = (2.0 * fragCoord - iResolution.xy) / iResolution.y;
+    if (phase >= PIPES_GROW) {
+        uvec2 tile = uvec2(ivec2(floor(p * 32.0)) + ivec2(65536));
+        uint threshold = pipesMix(seed ^ (tile.x * 2246822519u) ^ (tile.y * 3266489917u));
+        if (float(threshold & 65535u) < (phase - PIPES_GROW) * (65536.0 / PIPES_CLEAR)) return;
+    }
+    vec3 eye = vec3(0.0, 0.0, 38.0);
+    vec3 ray = vec3(p, -1.0);
+    vec3 inverseRay = mix(vec3(1.0), vec3(-1.0), lessThan(ray, vec3(0.0)))
+                    / max(abs(ray), vec3(0.0000001));
+    if (!pipesBox(eye, inverseRay, vec3(-24.8), vec3(24.8), 100.0)) return;
+    int visible = min(PIPES_TICKS, int(phase * (float(PIPES_TICKS) / PIPES_GROW)));
+    uint used[16];
+    for (int i = 0; i < 16; ++i) used[i] = 0u;
+    int tick = 0;
+    float best = 100.0;
+    vec3 normal = vec3(0.0);
+    vec3 color = vec3(0.0);
+    int firstColor = int(seed % 7u);
+    // Project each cell's conservative cube onto this ray before decoding
+    // its shape. This skips geometry work, not the shared occupancy walk.
+    vec2 cellGuard = (PIPES_STEP * 0.5 + PIPES_RADIUS + 0.001) * (1.0 + abs(p));
+    for (int route = 0; route < PIPES_ROUTES && tick <= visible; ++route) {
+        int start = -1;
+        for (int attempt = 0; attempt < 12; ++attempt) {
+            seed = pipesMix(seed + 0x9e3779b9u);
+            int candidate = int(seed & 511u);
+            if ((used[candidate >> 5] & (1u << uint(candidate & 31))) == 0u) {
+                start = candidate;
+                break;
+            }
+        }
+        if (start < 0) break;
+        ivec3 cell = ivec3(start & 7, (start >> 3) & 7, start >> 6);
+        int heading = -1;
+        int lengthLimit = 18 + int((seed >> 9u) % 15u);
+        for (int step = 0; step <= lengthLimit && tick <= visible; ++step) {
+            int id = pipesIndex(cell);
+            used[id >> 5] |= 1u << uint(id & 31);
+            seed = pipesMix(seed + 0x9e3779b9u);
+            int next = (tick == visible || step == lengthLimit)
+                     ? -1 : pipesNext(cell, heading, seed, used);
+            vec3 center = (vec3(cell) - 3.5) * PIPES_STEP;
+            if (all(lessThanEqual(abs(center.xy - p * (eye.z - center.z)), cellGuard)) &&
+                pipesShape(eye, ray, inverseRay, center, heading, next, best, normal))
+                color = PIPES_COLORS[(firstColor + 3 * route) % 7];
+            ++tick;
+            if (next < 0) break;
+            cell += PIPES_DIR[next];
+            heading = next;
+        }
+    }
+    if (best < 100.0) {
+        vec3 light = normalize(vec3(0.48, 0.50, 0.8));
+        vec3 halfway = normalize(light + vec3(0.0, 0.0, 1.0));
+        float diffuse = max(dot(normal, light), 0.0);
+        float shine = diffuse > 0.0 ? pow(max(dot(normal, halfway), 0.0), 32.0) : 0.0;
+        fragColor.rgb = clamp(color * (0.22 + diffuse) + shine * vec3(0.42,0.39,0.36),
+                              0.0, 1.0);
+    }
+}

@@ -13,16 +13,22 @@ Windows 95 OSR2 is the target, **not a verified match yet**.
 ## Try it in PaperToy
 
 Install the Desktop app from [bigFin’s PaperToy fork](https://github.com/bigFin/papertoy#install).
-Put [`proto/pipes-shared.glsl`](proto/pipes-shared.glsl) in a folder watched by
-PaperToy, then select it in the Library. It is a single `mainImage` shader using
-`iTime` and `iResolution`. It does not require a feedback buffer, textures, or audio.
+Paste [`proto/pipes-procedural.glsl`](proto/pipes-procedural.glsl) into
+the Library, or put it in a watched shader folder. It grows one pipe
+at a time on a shared 3D grid, dissolves to black, then generates a
+fresh layout. It needs no other files, textures, or feedback buffer.
 
-The prototype grows collision-free routes through one shared 3D grid. It keeps
-the old pipes visible until the scene clears, and uses rounded elbows at turns.
-Each scene builds for about 45 seconds. Its framing and timing are prototype
-choices, not measurements of the original.
+The shader generates a repeatable sequence from time zero. To get
+another sequence, change the integer in `#define PIPES_SEED 20261207u`
+at the top, keeping the `u`. This is a smaller, slower-growing
+approximation of the Windows 95 saver. Use the [baked export](#generate-a-baked-papertoy-shader)
+for Multiple mode or for a lighter shader with denser, precomputed layouts.
 
-## Rebuild and compare frames
+## Rebuild and compare the original prototype
+
+[`proto/pipes-shared.glsl`](proto/pipes-shared.glsl), shown above, remains
+available as a baseline. It uses three precomputed scenes that each grow
+for about 45 seconds. The commands in this section target that prototype.
 
 Run these commands from the checkout with Python 3:
 
@@ -113,7 +119,7 @@ Compare growth, joint shape, camera, lighting and reset before comparing RGB
 pixels. Different routes or renderers can produce different pixels even at the
 same timestamp.
 
-## Generate a new seeded PaperToy shader
+## Generate a baked PaperToy shader
 
 Use the standalone generator's routes in a new `.glsl` file:
 
