@@ -68,6 +68,22 @@ then prove it on synthetic inputs and a fresh Single control before
 spending the reserved Multiple run. Do not build a Multiple scheduler
 from the name of the option alone.
 
+The [offline trace check](osr2-reference.md#single-versus-multiple)
+found interleaved connected segments on two distinct runs. That
+supports the hypothesis at the level of submitted geometry, not
+displayed growth. Keep it separate from the acceptance evidence.
+The most promising materially different display path from this
+regroup is DOSBox-X's internal display recorder on a verified
+OSR2.0 guest. It samples before host window output, but its nominal
+AVI frame rate does not prove a one-to-one match with completed
+guest refreshes. The DOS-only preflight did not qualify Windows
+capture. This path needs a separately authorized, licensed and
+provenance-checked guest, per-refresh timestamps and completion
+records, and a passing timed Win32/WGL fixture in the actual guest
+mode. A guest result would be specific to that configuration; it
+does not spend the reserved Wine run or automatically replace the
+Wine comparison.
+
 The state-preserving front RGB reader, its mock-GL checks, the synthetic
 context-switch fixture, and the pairing tests are integrated. An advisor
 confirmed that a normal-speed visual pass closes Single only and that

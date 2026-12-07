@@ -240,6 +240,18 @@ One peak does establish that
 this binary and settings can produce a considerably denser image than the
 baseline was designed to target.
 
+A bounded offline check of the existing Multiple trace found two
+distinct straight runs during the first growth interval. The compiled
+display lists give a five-unit starter and a seven-unit continuation.
+Within each of two contexts, the continuation's transformed start
+matched that context's starter endpoint. The submissions appeared in
+the order A starter, B starter, A continuation, B continuation, over
+about 11 ms of logged time and without a logged clear between them.
+The two continuation calls have the same millisecond timestamp; their
+order is the single tracing thread's log order. This is evidence of
+interleaved *submitted geometry*, not four visible extensions, exact
+display cadence, or the scheduler's behavior across a full scene.
+
 A later all-frame scan of the same **Single** recording found 7,169
 consecutive nonblack samples (frames 213 through 7,381), with no timestamp
 gap over 25 ms anywhere in the recording. The full-scan peak was 56.58%.
