@@ -1,0 +1,57 @@
+# From replaying Pipes to growing Pipes
+
+The goal changed in a useful way. We started by asking whether we could
+recreate a Windows 95 OSR2 Pipes scene accurately. We ended up asking
+whether one file, pasted into the PaperToy Library, could grow its own
+pipes and still be cheap enough to leave running.
+
+## Milestones
+
+| Milestone | What we kept |
+| --- | --- |
+| **Observe, then rebuild.** Run the OSR2 saver under Wine and compare an independent renderer against it. | We could check lattice dimensions, elbow geometry, lighting and tile clears without copying the original program. We treated byte-for-byte agreement as a diagnostic, not a release requirement. [Reference and limits](osr2-reference.md). |
+| **Make an independent generator.** Generate routes, render a preview, then add approximate Multiple. | The preview gave us a repeatable comparison and a way to see growth, occlusion and reset together. The original trace supported interleaved geometry submissions, but not our exact two-tip display schedule. Commits `5203ef1` and `da85987`. |
+| **Export a single playable shader.** Package three seeded layouts per mode, with one setting in the file. | PaperToy needed no Python, movies or textures. Mesa accepted the initial three-layout tables, but NVIDIA rejected them at link time. Compact piece records and delta-coded tile lists made both modes work on the tested driver. Commits `0db095d` and `d59506a`. |
+| **Generate after each clear.** Use the clear number as the seed, and reconstruct just the visible part of a shared-occupancy walk. | The standalone shader now grows genuinely new layouts instead of choosing from a catalog. Preview checks saw distinct layouts beyond the old loop and hundreds of clears into the sequence. Commit `f44b432`. |
+| **Make the per-pixel work cheaper.** Try coarse spatial blocks and, separately, a simpler representation of the existing fine grid. | The cheaper grid walk became the default because its sampled frames stayed identical. The faster block route stayed [an optional experiment](../experiments/README.md) because its pipes make more short U-turns. |
+
+## The question that changed the optimization
+
+“How did the old saver run on a Pentium?” highlighted that we were doing
+something the original didn't need to do. The original advances a shared
+scene and draws its geometry. Our shader gets only time and resolution;
+each pixel has to work out which pipes exist and what the ray hits. Using
+software OpenGL made that repeated route work particularly visible.
+
+The default shader now checks neighbors using a cell number, a boundary
+mask and six offsets instead of rebuilding three coordinates for every
+candidate direction. Across four checkpoints on each of two backends,
+the captures were byte-identical to the old shader. Four-thread llvmpipe
+at 640×480 went from **304 to 114 ms** on average, and the RTX 3090 at
+1080p went from **9.36 to 8.78 ms**. These are averages of the median time
+at each checkpoint, not desktop frame rates.
+
+The block shader only expands the short route inside blocks the ray can
+hit. It went further, to **63 ms CPU / 4.28 ms GPU**, but that is not a
+comparison of identical scenes. We checked foreground coverage, inspected
+the shapes side by side, and tested the joins. The short bends were a
+real visual cost even where coverage was nearly identical.
+
+## What we'd do again
+
+- **Keep the slow, readable reference.** It makes a faster result testable.
+- **Alternate between looking and measuring.** A coverage number can't tell
+  us that the long straight runs disappeared. A screenshot can't tell us
+  that two shaders did different amounts of work.
+- **Change one constraint at a time.** Getting new layouts without a
+  feedback buffer mattered more than matching the original random-number
+  generator. Speeding up the same route was a different experiment from
+  changing what a route is.
+
+The next fidelity target is still **how a pipe ends**. In the observed
+Single scenes, tips kept going until there was no legal neighbor; the
+procedural shader normally stops a pipe at a short length limit. That is
+a better next comparison than another round of color tuning. Native
+Windows timing, period hardware performance and live desktop pacing
+remain unmeasured. No original Microsoft files or private captures are
+included here.
