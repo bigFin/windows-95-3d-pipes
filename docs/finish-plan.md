@@ -371,6 +371,22 @@ test a writer-side batch marker and a server fence on the writing
 connection, or an equivalent server-side completion bracket. Do not
 infer completion from another client's round trip or an empty trace.
 
+The passive RECORD pilot identified both synthetic paths on this build.
+The direct swap issued `MIT-SHM PutImage` to the attached GLX client
+window; the damage-triggered read and independent periodic read both
+saw the expected marker. The offscreen child swap issued a
+`MIT-SHM PutImage` to its client window followed by `CopyArea` from
+that window into the parent on the same X connection. The independent
+root read saw the exact marker, but the damage observer recorded no
+read for that swap. This is a second coverage failure for a
+damage-only trigger, separate from the backlog on Single.
+The passive trace observed a `GetInputFocus` request after the direct
+upload but none after the child swap's copy in the captured interval.
+It did not observe fence replies or bracket either operation's
+execution. The next meaningful check is a server-side write bracket
+or a same-connection fence after the identified destination write,
+paired with a root sample that does not depend on XDamage.
+
 If the diagnostic yields usable visible growth, use it to define a separate
 Multiple implementation and verify it against another usable observation.
 If it still cannot qualify the display or support a growth claim, report
