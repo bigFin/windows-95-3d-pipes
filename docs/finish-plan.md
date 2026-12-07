@@ -174,6 +174,15 @@ seeds. The candidate had slightly longer short holds but did not show
 a multi-second freeze. This narrows playback review to how the route
 and clear pacing feel, rather than a suspected encoding stall.
 
+The headless player did not qualify for that review. After the parallel
+trial dropped frames, a sequential FFplay/Xvfb trial reached the expected
+1× durations (39.40 s, 44.36 s, and 95.00 s) but FFplay still reported
+99, 104, and 1,019 drops respectively. The requested SDL software renderer
+was not confirmed in the log. This is a playback-environment limitation,
+not evidence that frames are missing from the files or that the candidates
+have incorrect growth timing. Use an interactive player for any future
+visual sign-off rather than repeating the same headless test.
+
 ## Wave 2: Integrate and qualify Single
 
 1. Freeze the candidate options before the held-out review. Compare at least
