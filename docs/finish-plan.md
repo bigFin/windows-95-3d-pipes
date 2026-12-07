@@ -414,6 +414,13 @@ Wine paths with a paced burst and a split write, then run the Single
 positive control. The stock direct and synchronized offscreen proofs do
 not by themselves open the Multiple gate.
 
+The uninstrumented Xvfb-only build used X.Org 21.1.25, the same Nix
+Damage patch as the full server, and explicit GLX and MIT-SHM support.
+Stock Wine used llvmpipe and reproduced the direct fixture's
+shared-memory upload, same-connection fence reply, and exact root
+marker. That qualifies the baseline for the passive server patch;
+it does not establish equivalence under all workloads.
+
 If the diagnostic yields usable visible growth, use it to define a separate
 Multiple implementation and verify it against another usable observation.
 If it still cannot qualify the display or support a growth claim, report
