@@ -19,6 +19,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from fidelity import generated_replay as generated
 from fidelity import generator
@@ -31,7 +32,7 @@ def _scene(seed=5, size=(6, 4, 6), max_pipes=3):
         size=size, max_pipes=max_pipes))
 
 
-def _route(nodes):
+def _route(nodes, *, index=0):
     """Build a well-formed generator Route from integer nodes."""
     nodes = tuple(nodes)
     steps = tuple(
@@ -41,7 +42,7 @@ def _route(nodes):
     turns = tuple(
         index for index in range(len(steps) - 1) if steps[index] != steps[index + 1]
     )
-    return generator.Route(scene=0, index=0, nodes=nodes, steps=steps,
+    return generator.Route(scene=0, index=index, nodes=nodes, steps=steps,
                            turns=turns, stopped="blocked")
 
 
@@ -132,6 +133,79 @@ class _SceneStub:
     def __init__(self, routes, size):
         self.routes = tuple(routes)
         self.config = generator.LatticeConfig(size=size, max_pipes=max(len(routes), 1))
+
+
+class MultipleGrowthTests(unittest.TestCase):
+    def setUp(self):
+        routes = [
+            _route([(0, 0, 0), (1, 0, 0), (1, 1, 0)], index=0),
+            _route([(0, 2, 0), (1, 2, 0), (2, 2, 0)], index=1),
+            _route([(0, 3, 0), (1, 3, 0)], index=2),
+            _route([(0, 4, 0)], index=3),
+        ]
+        self.built = _SceneStub(routes, size=(5, 5, 5))
+        # Route 0 finishes first, route 2 starts before route 1's final link,
+        # and a cap-only replacement is appended after all links are drawn.
+        self.built.growth = ((0, 0), (1, 0), (0, 1), (1, 1), (0, 2),
+                             (2, 0), (1, 2), (2, 1), (3, 0))
+
+    def _events(self, **options):
+        gen = generator.Generator(5, self.built.config, mode="multiple")
+        with patch.object(generator.Generator, "scene", return_value=self.built):
+            return generated.build_events(gen, start_frame=10, **options)
+
+    def test_ledger_not_route_order_and_caps_use_scene_link_clock(self):
+        events = self._events(scenes=1)
+        palette = generated.DEFAULT_COLORS
+        trace = [(e["frame"], e["shape"], palette.index(tuple(e["rgb"])))
+                 for e in events]
+        self.assertEqual(trace, [
+            (10, "round_cap", 0), (10, "round_cap", 1),
+            (11, "straight", 0), (11, "elbow", 0),
+            (12, "straight", 1), (13, "straight", 0),
+            (14, "round_cap", 2), (14, "straight", 1),
+            (15, "straight", 2), (15, "round_cap", 3),
+        ])
+        # No reordering within compressed frames, including the last cap.
+        compressed = self._events(scenes=1, frames=2)
+        self.assertEqual(list(map(_key, compressed)), list(map(_key, events)))
+        self.assertEqual([e["frame"] for e in compressed],
+                         [10, 10, 11, 11, 11, 12, 12, 12, 12, 12])
+
+    def test_finished_geometry_stays_until_clear_or_into_the_next_scene(self):
+        first_scene = self._events(scenes=1)
+        events = self._events(scenes=2)
+        for frame in range(11, 16):
+            before = replay.pieces_at(events, frame - 1)
+            self.assertEqual(replay.pieces_at(events, frame)[:len(before)], before)
+        self.assertEqual(replay.pieces_at(events, 15), tuple(first_scene))
+        self.assertEqual(events[len(first_scene)], {"frame": 16, "kind": "clear"})
+        self.assertEqual(replay.pieces_at(events, 16), ())
+        self.assertEqual(list(map(_key, replay.pieces_at(events, 17))),
+                         list(map(_key, first_scene[:2])))
+
+        no_clear = self._events(scenes=2, clear_between_scenes=False)
+        self.assertEqual(replay.pieces_at(no_clear, 16)[:len(first_scene)],
+                         tuple(first_scene))
+        self.assertEqual(len(replay.pieces_at(no_clear, 16)), len(first_scene) + 2)
+
+    def test_all_cap_scene_has_no_links_to_scale(self):
+        self.built = _SceneStub([_route([(0, 0, 0)])], size=(1, 1, 1))
+        self.built.growth = ((0, 0),)
+        events = self._events(scenes=1)
+        self.assertEqual([(e["frame"], e["shape"]) for e in events],
+                         [(10, "round_cap")])
+
+    def test_stub_without_growth_uses_legacy_emitter(self):
+        del self.built.growth
+        plans = generated._scene_plans(
+            self.built, generated.DEFAULT_RADIUS, generated.DEFAULT_BEND,
+            generated.DEFAULT_CAP, generated.DEFAULT_COLORS, generated.SPACING)
+        gen = generator.Generator(5, self.built.config)
+        with patch.object(generator.Generator, "scene", return_value=self.built):
+            events = generated.build_events(gen, scenes=1, start_frame=10)
+        self.assertEqual(json.dumps(events),
+                         json.dumps(list(generated._emit_scene(plans, 10, 5))))
 
 
 class TangentEndpointTests(unittest.TestCase):
@@ -305,6 +379,37 @@ class ValidationTests(unittest.TestCase):
 
 
 class CliTests(unittest.TestCase):
+    def test_mode_opt_in_and_legacy_file_equivalence(self):
+        base = {"seed": 5, "size": [6, 4, 6], "max_pipes": 3, "scenes": 2}
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Path(tmp) / "in.json"
+            outputs = {}
+            for mode in (None, "single", "multiple"):
+                body = base if mode is None else {**base, "mode": mode}
+                config.write_text(json.dumps(body))
+                output = Path(tmp) / f"{mode}.json"
+                with redirect_stdout(StringIO()):
+                    self.assertEqual(generated.main([str(config), str(output)]), 0)
+                outputs[mode] = output.read_bytes()
+                if mode == "multiple":
+                    opening = replay.pieces_at(replay.load(output)["events"], 0)
+                    self.assertGreater(len(opening), 1)
+                    self.assertTrue(all(p["shape"] == "round_cap" for p in opening))
+            self.assertEqual(outputs[None], outputs["single"])
+            self.assertNotEqual(outputs["single"], outputs["multiple"])
+
+    def test_invalid_mode_is_a_cli_error_and_does_not_write(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Path(tmp) / "in.json"
+            output = Path(tmp) / "out.json"
+            config.write_text(json.dumps({"seed": 5, "mode": "bogus"}))
+            with redirect_stderr(StringIO()) as stderr, \
+                    self.assertRaises(SystemExit) as err:
+                generated.main([str(config), str(output)])
+            self.assertEqual(err.exception.code, 2)
+            self.assertIn("mode", stderr.getvalue())
+            self.assertFalse(output.exists())
+
     def test_cli_writes_new_file_and_refuses_overwrite(self):
         with tempfile.TemporaryDirectory() as tmp:
             config = Path(tmp) / "in.json"
@@ -335,25 +440,28 @@ class CliTests(unittest.TestCase):
     def test_cli_output_renders_with_render_replay(self):
         from render_replay import main as render_main
         from fidelity.offscreen import NoGLPath, render
-        with tempfile.TemporaryDirectory() as tmp:
-            config = Path(tmp) / "in.json"
-            replay_path = Path(tmp) / "replay.json"
-            frame_path = Path(tmp) / "frame.ppm"
-            config.write_text(json.dumps(
-                {"seed": 4, "size": [5, 5, 5], "max_pipes": 2, "scenes": 1}))
-            with redirect_stdout(StringIO()):
-                generated.main([str(config), str(replay_path)])
-            events = replay.load(replay_path)["events"]
-            last = max(e["frame"] for e in events)
-            try:
-                render(2, 2, (1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1), 1, [])
-            except NoGLPath as error:
-                self.skipTest(str(error))
-            with redirect_stdout(StringIO()):
-                render_main([str(replay_path), str(frame_path), "--frame", str(last),
-                             "--fov-y", "60", "--near", "1", "--far", "400",
-                             "--distance", "180", "--width", "64", "--height", "48"])
-            self.assertTrue(frame_path.read_bytes().startswith(b"P6\n"))
+        try:
+            render(2, 2, (1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1), 1, [])
+        except NoGLPath as error:
+            self.skipTest(str(error))
+        for mode in ("single", "multiple"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as tmp:
+                config = Path(tmp) / "in.json"
+                replay_path = Path(tmp) / "replay.json"
+                frame_path = Path(tmp) / "frame.ppm"
+                config.write_text(json.dumps({
+                    "seed": 4, "size": [5, 5, 5], "max_pipes": 2, "scenes": 1,
+                    "mode": mode,
+                }))
+                with redirect_stdout(StringIO()):
+                    generated.main([str(config), str(replay_path)])
+                events = replay.load(replay_path)["events"]
+                last = max(e["frame"] for e in events)
+                with redirect_stdout(StringIO()):
+                    render_main([str(replay_path), str(frame_path), "--frame", str(last),
+                                 "--fov-y", "60", "--near", "1", "--far", "400",
+                                 "--distance", "180", "--width", "64", "--height", "48"])
+                self.assertTrue(frame_path.read_bytes().startswith(b"P6\n"))
 
 
 class ShapeTests(unittest.TestCase):

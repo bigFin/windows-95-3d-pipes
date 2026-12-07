@@ -70,7 +70,7 @@ byte-exact comparisons help diagnose differences.
 Use the [development loop](docs/dev-loop.md) for fast scoped tests and a
 small rendered smoke check that does not require Wine.
 
-## Watch the independent Single-mode candidate
+## Watch the independent preview
 
 This developer preview generates new routes from a seed. It is separate
 from the GLSL prototype above and needs no original saver files. Run from
@@ -87,7 +87,16 @@ python3 render_seeded_preview.py "$run/replay.json" "$run/preview.mkv" \
 
 Open `preview.mkv` in a Matroska/FFV1 player. The [finish plan](docs/finish-plan.md)
 records what matched the Wine reference and what remains approximate.
-This candidate does not implement Multiple mode.
+
+The recipe defaults to Single. To try the experimental Multiple mode,
+add `"mode":"multiple"` to the JSON and use a fresh output directory.
+Two tips take turns growing on a shared lattice, and finished pipes
+stay visible until the scene clears. The original trace supports
+interleaved growth; it does not establish the original's tip count
+or schedule. This option only affects the standalone preview, not
+the PaperToy shader.
+Run `python3 -m tools.dev_smoke --mode multiple` for a quick rendered check.
+
 Compare growth, joint shape, camera, lighting and reset before comparing RGB
 pixels. Different routes or renderers can produce different pixels even at the
 same timestamp.

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Independent deterministic 3D cardinal-lattice route generator (Single mode).
+"""Independent deterministic 3D cardinal-lattice route generator.
 
 This is a hypothesis about *shape*, not a reconstruction of the original. It
 does not read captures, traces, or the original program, and it does not try
@@ -11,11 +11,10 @@ real evidence later.
 
 Assumptions, stated plainly
 ---------------------------
-* **One active route at a time.** A scene draws one pipe, it grows step by
-  step, it stops, and then a new pipe starts. This is what the fidelity plan
-  calls "Single mode". Multiple concurrent pipes, spawn cadence, and the
-  original start distribution are *not* modeled, and Multiple mode is
-  deliberately absent.
+* **Single by default, approximate Multiple by opt-in.** Single grows one
+  pipe to a stop before starting the next. Multiple fills up to two active
+  slots and rotates their tips one link at a time. Neither mode models the
+  original start distribution or spawn cadence.
 * **Cardinal unit steps on a cubic lattice.** Every move changes exactly one
   coordinate by one, so each route is a walk of integer nodes and every step
   is one pipe link. Node ``(x, y, z)`` means the integer lattice, the same
@@ -39,17 +38,16 @@ Differences from the existing prototype scheduler
 -------------------------------------------------
 ``src/gen_routes.py`` grows several pipes at once, requires two straights
 after a turn, prefers cells inside a free 2x2x2 block to force a full fill,
-and assumes every node is eventually occupied. This module deliberately does
-none of those: it grows one pipe at a time, has no fill heuristic, and allows
-the scene to end with free nodes when the last route is boxed in. It is a
-second, independent hypothesis so the parent can compare them against real
-evidence rather than treating either as the original.
+and assumes every node is eventually occupied. This module defaults to one
+active pipe, has no fill heuristic, and allows the scene to end with free
+nodes. It is a separate hypothesis, not a claim about the original.
 """
 
 from __future__ import annotations
 
 import math
 import random
+from collections import deque
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -242,8 +240,8 @@ class Route:
     * ``"blocked"`` - the tip has zero free in-box cardinal neighbours: every
       neighbour is occupied or outside the lattice. This run-time check is
       evaluated from the final node, not only inferred from the last decision;
-    * ``"initial"`` - the start node had no legal first step (a one-node
-      route). A scene can also start this way when no start node is free.
+    * ``"initial"`` - there was no legal move on the route's first turn
+      (a one-node route).
 
     All 20 observed terminal updates in the aggregate evidence had a tip with
     zero free in-bounds cardinal neighbours, so ``"blocked"`` is the expected
@@ -285,10 +283,14 @@ class Route:
 class Scene:
     """One seeded, independent scene: `routes` in order, plus its occupancy.
 
-    ``terminated`` is ``"full"`` when no start node was free at the end, or
-    ``"cap"`` when the route count reached ``config.max_pipes``. ``occupied``
-    is a sorted tuple of every claimed node. ``stop_reasons`` counts the
-    routes by end reason.
+    ``terminated`` is ``"cap"`` when the route count reached
+    ``config.max_pipes``, or ``"full"`` when no start node remained before
+    reaching the cap. ``occupied`` is a sorted tuple of every claimed node.
+    ``stop_reasons`` counts the routes by end reason.
+
+    ``growth`` is ``None`` in Single mode. In Multiple mode it is a tuple
+    of ``(route_index, progress)`` pairs in claim order: 0 is the start and
+    each subsequent progress value is the one-based link index.
     """
 
     seed: int
@@ -298,6 +300,7 @@ class Scene:
     routes: tuple = field(default=())
     occupied: tuple = field(default=())
     terminated: str = "full"
+    growth: tuple | None = None
 
     @property
     def stop_reasons(self) -> dict:
@@ -318,7 +321,7 @@ class Scene:
 # --- generator -------------------------------------------------------------
 
 class Generator:
-    """Seeded generator of Single-mode scenes.
+    """Seeded generator of Single or approximate Multiple scenes.
 
     ``Generator(seed)`` derives a separate deterministic seed for every
     ``(seed, scene number)`` pair. Nothing
@@ -335,15 +338,20 @@ class Generator:
     """
 
     def __init__(self, seed: int, config: LatticeConfig | None = None,
-                 policy: TurnPolicy | None = None) -> None:
+                 policy: TurnPolicy | None = None, *, mode: str = "single") -> None:
         _integer("seed", seed, minimum=0)
         if config is not None and not isinstance(config, LatticeConfig):
             raise TypeError("config must be a LatticeConfig")
         if policy is not None and not isinstance(policy, TurnPolicy):
             raise TypeError("policy must be a TurnPolicy")
+        if not isinstance(mode, str):
+            raise TypeError("mode must be a string")
+        if mode not in ("single", "multiple"):
+            raise ValueError("mode must be 'single' or 'multiple'")
         self._seed = seed
         self._config = LatticeConfig() if config is None else config
         self._policy = make_policy() if policy is None else policy
+        self._mode = mode
         self._next = 0
 
     @property
@@ -357,6 +365,10 @@ class Generator:
     @property
     def policy(self) -> TurnPolicy:
         return self._policy
+
+    @property
+    def mode(self) -> str:
+        return self._mode
 
     @property
     def next_scene_number(self) -> int:
@@ -381,18 +393,19 @@ class Generator:
             for z in range(config.start_lo(2), config.start_hi(2) + 1)
         ]
 
-        routes: list = []
-        terminated = "full"
-        while len(routes) < config.max_pipes:
-            free = [node for node in starts if node not in occupied]
-            if not free:
-                terminated = "full"
-                break
-            start = free[rng.randrange(len(free))]
-            routes.append(_grow(config, policy, number, len(routes), start,
-                                occupied, rng))
+        growth = None
+        if self._mode == "multiple":
+            routes, growth = _grow_multiple(config, policy, number, starts,
+                                            occupied, rng)
         else:
-            terminated = "cap"
+            routes = []
+            while len(routes) < config.max_pipes:
+                free = [node for node in starts if node not in occupied]
+                if not free:
+                    break
+                start = free[rng.randrange(len(free))]
+                routes.append(_grow(config, policy, number, len(routes), start,
+                                    occupied, rng))
 
         result = Scene(
             seed=self._seed,
@@ -401,24 +414,67 @@ class Generator:
             policy=policy,
             routes=tuple(routes),
             occupied=tuple(sorted(occupied)),
-            terminated=terminated,
+            terminated="cap" if len(routes) == config.max_pipes else "full",
+            growth=growth,
         )
         self._next = number + 1
         return result
 
 
+def _grow_multiple(config: LatticeConfig, policy: TurnPolicy, scene: int,
+                   starts: list, occupied: set,
+                   rng: random.Random) -> tuple[list[Route], tuple]:
+    """Claim starts into open slots, then take the oldest queued tip's turn."""
+    active: deque[_Tip] = deque()
+    finished: dict[int, Route] = {}
+    growth: list[tuple[int, int]] = []
+    started = 0
+    starts_exhausted = False
+    while True:
+        while len(active) < 2 and started < config.max_pipes and not starts_exhausted:
+            free = [node for node in starts if node not in occupied]
+            if not free:
+                starts_exhausted = True  # Claimed nodes are never released.
+                break
+            start = free[rng.randrange(len(free))]
+            occupied.add(start)
+            active.append(_Tip(started, [start]))
+            growth.append((started, 0))
+            started += 1
+        if not active:
+            break
+        tip = active.popleft()
+        if tip.advance(config, policy, occupied, rng):
+            growth.append((tip.index, len(tip.steps)))
+            active.append(tip)
+        else:
+            finished[tip.index] = tip.finish(config, scene, occupied)
+    return [finished[index] for index in range(started)], tuple(growth)
+
+
 def _grow(config: LatticeConfig, policy: TurnPolicy, scene: int, index: int,
           start: tuple, occupied: set, rng: random.Random) -> Route:
     """Grow one route from ``start`` and claim every node it visits."""
-    nodes = [start]
-    steps: list = []
-    turns: list = []
+    tip = _Tip(index, [start])
     occupied.add(start)
-    previous: tuple | None = None
-    straights = 0
+    while tip.advance(config, policy, occupied, rng):
+        pass
+    return tip.finish(config, scene, occupied)
 
-    while True:
-        head = nodes[-1]
+
+@dataclass
+class _Tip:
+    index: int
+    nodes: list
+    steps: list = field(default_factory=list)
+    turns: list = field(default_factory=list)
+    straights: int = 0
+
+    def advance(self, config: LatticeConfig, policy: TurnPolicy,
+                occupied: set, rng: random.Random) -> bool:
+        """Claim one legal neighbour using the current scene occupancy."""
+        head = self.nodes[-1]
+        previous = self.steps[-1] if self.steps else None
         legal: list = []
         for direction in DIRECTIONS:
             if previous is not None and direction == _negate(previous):
@@ -429,18 +485,10 @@ def _grow(config: LatticeConfig, policy: TurnPolicy, scene: int, index: int,
                 legal.append(direction)
 
         if not legal:
-            # Classify from the final node itself, not only from the loop
-            # break: "blocked" is exactly "zero free in-box cardinal
-            # neighbours", which is the end condition the observed scenes
-            # show. The same empty-neighbour check classifies a start that
-            # never moved; "initial" only records that it never did.
-            stopped = _stop_reason(config, head, occupied)
-            if previous is None:
-                stopped = "initial"
-            break
+            return False
 
         candidates = legal
-        if policy.max_straight is not None and straights >= policy.max_straight:
+        if policy.max_straight is not None and self.straights >= policy.max_straight:
             # The cap caps straight runs. Keep only the moves that reset the
             # run (anything collinear with ``previous`` continues it), and
             # only skip a straight when a run-resetting move exists: a route
@@ -456,24 +504,28 @@ def _grow(config: LatticeConfig, policy: TurnPolicy, scene: int, index: int,
         pick = _weighted_pick(candidates, previous, policy, rng)
         candidate = (head[0] + pick[0], head[1] + pick[1], head[2] + pick[2])
         occupied.add(candidate)
-        nodes.append(candidate)
-        steps.append(pick)
+        self.nodes.append(candidate)
+        self.steps.append(pick)
         if _continues(pick, previous):
-            straights += 1
+            self.straights += 1
         else:
             if previous is not None:
-                turns.append(len(steps) - 1)
-            straights = 1
-        previous = pick
+                self.turns.append(len(self.steps) - 1)
+            self.straights = 1
+        return True
 
-    return Route(
-        scene=scene,
-        index=index,
-        nodes=tuple(nodes),
-        steps=tuple(steps),
-        turns=tuple(turns),
-        stopped=stopped,
-    )
+    def finish(self, config: LatticeConfig, scene: int, occupied: set) -> Route:
+        # Independently verify that this tip has no free neighbour, including
+        # starts that never moved (recorded as "initial").
+        stopped = _stop_reason(config, self.nodes[-1], occupied)
+        return Route(
+            scene=scene,
+            index=self.index,
+            nodes=tuple(self.nodes),
+            steps=tuple(self.steps),
+            turns=tuple(self.turns),
+            stopped=stopped if self.steps else "initial",
+        )
 
 
 def _weighted_pick(candidates: list, previous: tuple | None, policy: TurnPolicy,

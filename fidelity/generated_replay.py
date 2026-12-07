@@ -10,12 +10,11 @@ is untouched; ``render_replay.py`` and the replay contract stay the consumers.
 
 What it guarantees
 ------------------
-* **Append-only visible growth.** With the default cadence each synthetic frame
-  adds one visible link (its straight, plus an elbow when it turns) to one
-  route, or a ``"clear"`` that empties the screen so the next scene can start.
-  A caller may set a smaller ``frames`` to grow faster, but the promise is the
-  same: between updates every previously visible piece recurs in order, so an
-  earlier link never vanishes except at a whole-scene clear.
+* **Append-only visible growth.** With the default cadence each growth step
+  adds one visible link (its straight, plus an elbow when it turns). Caps mark
+  route starts, and a ``"clear"`` can empty the screen before the next scene.
+  A caller may set a smaller ``frames`` to grow faster, but previously visible
+  pieces stay in order and never vanish except at a whole-scene clear.
 * **World endpoints stay where the lattice put them.** A straight's ends are
   trimmed only when an elbow is actually there. Two neighbouring links are
   drawn as separate one-link pieces (never merged into one long run), so the
@@ -35,9 +34,9 @@ Documented, deliberately simple choices (not measured against Windows)
   default ``(15, 11, 15)`` box spans ``X, Z = -49..49`` and ``Y = -35..35``;
   the origin lands on a node only when that axis has an odd node count.
 * **Cadence.** By default a scene grows over as many frame steps as it has
-  links in total. The first route gets a cap on the opening frame; each later
-  route starts only after the preceding route stops. These are synthetic frame
-  steps, not a claim about the original cadence.
+  links in total. Single starts each route after the preceding route stops.
+  Multiple starts and extends routes in the order recorded by the generator.
+  This is an approximation, not a claim about the original timing or schedule.
 * **Palette order.** By default route ``i`` of every scene takes
   ``colors[i % len(colors)]``. Opt-in ``shuffle_palette=True`` permutes the
   caller's palette once per scene from a separate seeded generator, so the
@@ -383,10 +382,11 @@ def _route_plan(route: Any, size: tuple, tube: float, bend: float, cap: float,
                 colour: tuple, step: float) -> dict:
     """Precompute one route's pieces and the piece count after each link.
 
-    ``offsets[i]`` is the number of pieces visible once link ``i`` (0-based)
-    has appeared, cap included; the last entry is the whole route. A bent link
-    can be a straight plus an elbow, or (at ``bend == spacing / 2``) just an
-    elbow when the trims fill the link. Growth only ever *adds* pieces.
+    ``offsets[0]`` counts the cap alone; ``offsets[i]`` is the number of pieces
+    visible once link ``i`` (1-based) has appeared, cap included. The last
+    entry is the whole route. A bent link can be a straight plus an elbow, or
+    (at ``bend == spacing / 2``) just an elbow when the trims fill the link.
+    Growth only ever *adds* pieces.
     """
     pieces, boundaries = _route_pieces_and_links(
         route, size, radius=tube, bend_radius=bend, cap_radius=cap,
@@ -482,6 +482,28 @@ def _emit_scene(plans: list, start: int, steps: int):
                 yield _framed(piece, frame)
 
 
+def _emit_growth(plans: list, growth: tuple, start: int, steps: int, total: int):
+    """Project Multiple's growth ledger onto the scene-wide link clock."""
+    ordinal = 0
+    frame = start
+    for route_index, progress in growth:
+        plan = plans[route_index]
+        pieces, offsets = plan["pieces"], plan["offsets"]
+        if progress:
+            ordinal += 1
+            frame = start + (ordinal * steps + total - 1) // total
+            lo, hi = offsets[progress - 1], offsets[progress]
+        else:
+            # Caps before any links share the opening frame. After that, a
+            # start shares the next link's frame, or stays at the final link's
+            # frame when only cap-only routes remain in the ledger.
+            if 0 < ordinal < total:
+                frame = start + ((ordinal + 1) * steps + total - 1) // total
+            lo, hi = 0, offsets[0]
+        for piece in pieces[lo:hi]:
+            yield _framed(piece, frame)
+
+
 # --- event assembly --------------------------------------------------------
 
 def build_events(
@@ -501,10 +523,11 @@ def build_events(
     """Return replay events for ``scenes`` scenes of one generator.
 
     ``generator`` is a :class:`fidelity.generator.Generator`; each scene is
-    rebuilt from the seed and scene number, so the same ``(seed, config)`` and
-    the same options give the same events no matter what the generator's own
+    rebuilt from the seed and scene number, so the same generator settings and
+    replay options give the same events no matter what the generator's own
     counter was before the call. ``scenes`` is the number to emit; ``frames``
-    sets each scene's synthetic growth steps (``None`` uses its total links);
+    sets each scene's synthetic growth steps (``None`` uses its total links).
+    Multiple keeps ledger order even when updates share a frame.
     ``clear_between_scenes``
     inserts a ``"clear"`` frame before each scene after the first; ``start_frame``
     shifts every frame so a caller can append to a longer timeline.
@@ -540,7 +563,8 @@ def build_events(
 
     events: list = []
     frame = start_frame
-    local = _generator.Generator(generator.seed, generator.config, generator.policy)
+    local = _generator.Generator(generator.seed, generator.config, generator.policy,
+                                 mode=generator.mode)
     for number in range(scenes):
         built = local.scene()
         plans = _scene_plans(built, tube, bend, cap, colours, step,
@@ -550,7 +574,11 @@ def build_events(
         if number > 0 and clear_between_scenes:
             events.append({"frame": frame, "kind": "clear"})
             frame += 1
-        events.extend(_emit_scene(plans, frame, steps))
+        growth = getattr(built, "growth", None)
+        if growth is None:
+            events.extend(_emit_scene(plans, frame, steps))
+        else:
+            events.extend(_emit_growth(plans, growth, frame, steps, total_links))
         frame += steps + 1
     assert_append_only(events)
     return events
@@ -559,7 +587,8 @@ def build_events(
 def build_events_from_config(config: Mapping, **overrides: Any) -> list:
     """Build events from a JSON-style mapping like the CLI's input file.
 
-    Accepted keys: ``seed`` (required), ``size`` (three node counts),
+    Accepted keys: ``seed`` (required), ``mode`` (``"single"`` by default or
+    ``"multiple"``), ``size`` (three node counts),
     ``start_margin`` and ``max_pipes`` (lattice bounds), ``scenes``,
     ``frames``, ``spacing``, ``clear_between_scenes``, ``radius``,
     ``bend_radius``, ``cap_radius``, ``colors`` and ``shuffle_palette`` (a
@@ -573,7 +602,7 @@ def build_events_from_config(config: Mapping, **overrides: Any) -> list:
     allowed = {
         "seed", "size", "scenes", "frames", "spacing", "clear_between_scenes",
         "radius", "bend_radius", "cap_radius", "colors", "start_margin",
-        "max_pipes", "shuffle_palette",
+        "max_pipes", "shuffle_palette", "mode",
     }
     extra = set(config) - allowed
     if extra:
@@ -586,7 +615,8 @@ def build_events_from_config(config: Mapping, **overrides: Any) -> list:
         start_margin=config.get("start_margin", 0),
         max_pipes=config.get("max_pipes", 5),
     )
-    gen = _generator.Generator(config["seed"], config=lattice)
+    gen = _generator.Generator(config["seed"], config=lattice,
+                               mode=config.get("mode", "single"))
     options = {
         "scenes": config.get("scenes", 2),
         "frames": config.get("frames"),

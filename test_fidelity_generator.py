@@ -24,8 +24,8 @@ import unittest
 from fidelity import generator, route
 
 
-def scene(seed, config=None, policy=None):
-    gen = generator.Generator(seed, config=config, policy=policy)
+def scene(seed, config=None, policy=None, *, mode="single"):
+    gen = generator.Generator(seed, config=config, policy=policy, mode=mode)
     return gen.scene()
 
 
@@ -48,17 +48,19 @@ def check_scene_invariants(test, built):
     """Assert the documented invariants on one scene and return the stats."""
     cfg = built.config
     seen = set()
+    final_occupancy = set(built.occupied)
     stats = {}
 
     def in_box(node):
         return all(0 <= value < cfg.size[axis] for axis, value in enumerate(node))
 
     def free_neighbours(node):
+        occupied = seen if built.growth is None else final_occupancy
         return [
             candidate
             for d in generator.DIRECTIONS
             for candidate in [tuple(a + b for a, b in zip(node, d))]
-            if in_box(candidate) and candidate not in seen
+            if in_box(candidate) and candidate not in occupied
         ]
 
     for wanted, item in enumerate(built.routes):
@@ -113,8 +115,8 @@ def check_scene_invariants(test, built):
 
     stats["routes"] = len(built.routes)
     stats["nodes"] = len(seen)
-    test.assertEqual(set(built.occupied), seen,
-                     "occupied must be exactly the claimed nodes")
+    test.assertEqual(final_occupancy, seen,
+                      "occupied must be exactly the claimed nodes")
     test.assertEqual(len(built.occupied), len(set(built.occupied)))
     test.assertEqual(built.free_left, cfg.cells - len(seen))
     test.assertEqual(built.free_left >= 0, True)
@@ -369,6 +371,111 @@ class DenseAndBlockedTests(unittest.TestCase):
         self.assertEqual(len({r.start for r in built.routes}), len(built.routes))
 
 
+class MultipleModeTests(unittest.TestCase):
+    def test_single_default_matches_explicit_mode_and_baseline_route(self):
+        config = generator.LatticeConfig(size=(3, 2, 1), max_pipes=2)
+        default = generator.Generator(8, config)
+        self.assertEqual(default.mode, "single")
+        built = default.scene()
+        self.assertEqual(built, scene(8, config))
+        self.assertIsNone(built.growth)
+        self.assertEqual(tuple(r.nodes for r in built.routes), (
+            ((1, 0, 0), (2, 0, 0), (2, 1, 0), (1, 1, 0), (0, 1, 0), (0, 0, 0)),
+        ))
+        self.assertEqual(built.stop_reasons, {"blocked": 1})
+        self.assertEqual(built.terminated, "full")
+
+    def test_initial_starts_claim_both_cells_before_either_can_grow(self):
+        config = generator.LatticeConfig(size=(2, 1, 1))
+        single = scene(0, config)
+        multiple = scene(0, config, mode="multiple")
+        self.assertEqual([r.links for r in single.routes], [1])
+        self.assertEqual(multiple.growth, ((0, 0), (1, 0)))
+        self.assertEqual(multiple.stop_reasons, {"initial": 2})
+        self.assertEqual(multiple.terminated, "full")
+        self.assertEqual(multiple.free_left, 0)
+        check_scene_invariants(self, multiple)
+
+    def test_one_node_stop_and_cap_precedence(self):
+        for cap, terminated in ((1, "cap"), (5, "full")):
+            with self.subTest(cap=cap):
+                config = generator.LatticeConfig(size=(1, 1, 1), max_pipes=cap)
+                built = scene(0, config, mode="multiple")
+                self.assertEqual(built.growth, ((0, 0),))
+                self.assertEqual(built.stop_reasons, {"initial": 1})
+                self.assertEqual(built.terminated, terminated)
+                self.assertEqual(built.free_left, 0)
+
+    def test_full_start_region_does_not_stop_the_remaining_tip(self):
+        config = generator.LatticeConfig(size=(3, 3, 3), start_margin=1)
+        built = scene(0, config, mode="multiple")
+        self.assertEqual(built.terminated, "full")
+        self.assertGreater(built.free_left, 0)
+        self.assertEqual(len(built.routes), 1)
+        self.assertEqual(built.routes[0].start, (1, 1, 1))
+        self.assertGreater(built.routes[0].links, 0)
+        check_scene_invariants(self, built)
+
+    def test_replacement_joins_behind_surviving_tip_and_both_finish_at_cap(self):
+        config = generator.LatticeConfig(size=(7, 1, 1), max_pipes=3)
+        built = scene(3, config, mode="multiple")
+        # Route 0 blocks on its second turn. Route 2 starts in that slot,
+        # then route 1 still gets the next link before route 2 takes one.
+        self.assertEqual(built.growth, (
+            (0, 0), (1, 0), (0, 1), (1, 1), (2, 0), (1, 2), (2, 1),
+        ))
+        self.assertEqual(built.terminated, "cap")
+        self.assertEqual(built.stop_reasons, {"blocked": 3})
+        self.assertEqual(built.free_left, 0)
+        check_scene_invariants(self, built)
+
+    def test_deterministic_scenes_and_reset(self):
+        first = generator.Generator(123, mode="multiple")
+        second = generator.Generator(123, mode="multiple")
+        self.assertEqual(first.mode, "multiple")
+        scenes = tuple(first.scene() for _ in range(3))
+        self.assertEqual(scenes, tuple(second.scene() for _ in range(3)))
+        self.assertNotEqual(scenes[0].routes[0].nodes, scenes[1].routes[0].nodes)
+        first.reset()
+        self.assertEqual(first.scene(), scenes[0])
+
+    def test_growth_claims_every_node_once_using_turn_policy(self):
+        config = generator.LatticeConfig(size=(5, 5, 5), start_margin=1, max_pipes=16)
+        policy = generator.make_policy(max_straight=1)
+        forced_turns = 0
+        for seed in range(12):
+            with self.subTest(seed=seed):
+                built = scene(seed, config, policy, mode="multiple")
+                check_scene_invariants(self, built)
+                self.assertIsInstance(built.growth, tuple)
+                self.assertEqual(built.growth[:2], ((0, 0), (1, 0)))
+                next_progress = [0] * len(built.routes)
+                occupied = set()
+                for event in built.growth:
+                    self.assertIsInstance(event, tuple)
+                    index, progress = event
+                    item = built.routes[index]
+                    self.assertEqual(progress, next_progress[index])
+                    node = item.nodes[progress]
+                    self.assertNotIn(node, occupied)
+                    if progress >= 2:
+                        previous = item.steps[progress - 2]
+                        head = item.nodes[progress - 1]
+                        for direction in generator.DIRECTIONS:
+                            if not _is_turn(direction, previous):
+                                continue
+                            target = tuple(a + b for a, b in zip(head, direction))
+                            if config.contains(target) and target not in occupied:
+                                self.assertNotEqual(item.steps[progress - 1], previous)
+                                forced_turns += 1
+                                break
+                    occupied.add(node)
+                    next_progress[index] += 1
+                self.assertEqual(next_progress, [r.length for r in built.routes])
+                self.assertEqual(occupied, set(built.occupied))
+        self.assertGreater(forced_turns, 0)
+
+
 class ObservedShapeTests(unittest.TestCase):
     """The default box and route cap come from aggregate observed evidence."""
 
@@ -519,6 +626,16 @@ class InvalidConfigurationTests(unittest.TestCase):
             generator.Generator(0, (15,11,15))
         with self.assertRaises(TypeError):
             generator.Generator(0, policy=5)
+
+    def test_bad_mode(self):
+        for mode in ("Multiple", "", "parallel"):
+            with self.subTest(mode=mode), self.assertRaisesRegex(ValueError, "mode"):
+                generator.Generator(0, mode=mode)
+        for mode in (None, True, 1, ["multiple"]):
+            with self.subTest(mode=mode), self.assertRaisesRegex(TypeError, "mode"):
+                generator.Generator(0, mode=mode)
+        with self.assertRaises(TypeError):
+            generator.Generator(0, None, None, "multiple")
 
     def test_scene_follows_config_getters(self):
         config = generator.LatticeConfig(size=(4, 4, 4), start_margin=1, max_pipes=5)

@@ -147,6 +147,12 @@ class GLSmokeTest(unittest.TestCase):
         dev_smoke.check()
         self.assertFalse(offscreen._Session._busy)
 
+    def test_multiple_shows_both_routes_before_clear(self):
+        summary = dev_smoke.check(mode="multiple")
+        self.assertEqual(summary["mode"], "multiple")
+        self.assertEqual(summary["checkpoints"]["blank_clear"], 0.0)
+        self.assertGreater(summary["checkpoints"]["distinct_restart"], 0.0)
+
     def test_cli_prints_one_line_and_returns_zero(self):
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):

@@ -14,8 +14,9 @@ for current results and next steps.
 
 Start with the [closing checklist](docs/finish-plan.md#closing-checklist).
 The standalone Single candidate is ready for local use. The uninterrupted
-visual pacing comparison is not signed off. Multiple stopped at a failed
-synthetic presentation check and does not gate Single.
+visual pacing comparison is not signed off. The standalone preview also
+offers experimental `"mode":"multiple"`; two tips take turns growing.
+Exact Multiple behavior remains unverified and does not gate either preview.
 
 ## Historical public prototype
 

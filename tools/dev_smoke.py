@@ -5,7 +5,7 @@ This is the fast local iteration loop. It needs no Wine, X server, FFmpeg or
 native install, writes no files, and reads no private capture evidence. It
 joins modules that already exist rather than adding a new model:
 
-* :func:`fidelity.generated_replay.build_events` turns two seeded Single-mode
+* :func:`fidelity.generated_replay.build_events` turns two seeded
   scenes into ordered replay events (a ``"clear"`` sits between them);
 * :func:`render_replay.draws_at` and :func:`fidelity.offscreen.render`
   draw four independent RGB8 checkpoints without an encoder.
@@ -42,7 +42,7 @@ import time
 
 from fidelity import generator as _generator
 from fidelity.camera import projection_matrix
-from fidelity.generated_replay import build_events
+from fidelity.generated_replay import DEFAULT_COLORS, build_events
 from fidelity.offscreen import NoGLPath, render
 from render_replay import draws_at
 
@@ -115,6 +115,7 @@ def _summary(size, seed: int, renderer: str, reset_frame: int, checkpoints: dict
 def check(*, seed: int = DEFAULT_SEED, size: tuple = DEFAULT_SIZE,
           scenes: int = DEFAULT_SCENES, frames: int = DEFAULT_FRAMES,
           lattice: tuple = DEFAULT_LATTICE, max_pipes: int = DEFAULT_MAX_PIPES,
+          mode: str = "single",
           camera: dict | None = None, geometry: dict | None = None) -> dict:
     """Build, render and verify the smoke; return a summary dict.
 
@@ -129,7 +130,8 @@ def check(*, seed: int = DEFAULT_SEED, size: tuple = DEFAULT_SIZE,
     def build():
         gen = _generator.Generator(
             seed,
-            config=_generator.LatticeConfig(size=tuple(lattice), max_pipes=max_pipes))
+            config=_generator.LatticeConfig(size=tuple(lattice), max_pipes=max_pipes),
+            mode=mode)
         return build_events(gen, scenes=scenes, frames=frames)
 
     first = build()
@@ -187,10 +189,21 @@ def check(*, seed: int = DEFAULT_SEED, size: tuple = DEFAULT_SIZE,
     _check(captured[restart] != captured[finished],
            "the restart repeats the finished scene")
 
+    if mode == "multiple":
+        rgb = captured[early]
+        pixels = set(zip(rgb[::3], rgb[1::3], rgb[2::3]))
+        for index, color in enumerate(DEFAULT_COLORS[:2], 1):
+            expected = tuple(round(channel * 255) for channel in color)
+            _check(any(all(abs(actual - target) <= 1
+                           for actual, target in zip(pixel, expected))
+                       for pixel in pixels),
+                   f"Multiple early growth: route {index} has no visible pixels")
+
     elapsed = time.perf_counter() - started
     return {
         "elapsed": elapsed,
         "seed": seed,
+        "mode": mode,
         "size": (width, height),
         "renderer": renderer,
         "reset_frame": reset_frame,
@@ -242,6 +255,7 @@ def main(argv=None) -> int:
     parser.add_argument("--lattice", type=_triple, default=DEFAULT_LATTICE,
                         metavar="X,Y,Z")
     parser.add_argument("--max-pipes", type=int, default=DEFAULT_MAX_PIPES)
+    parser.add_argument("--mode", choices=("single", "multiple"), default="single")
     parser.add_argument("--sides", type=int, default=DEFAULT_GEOMETRY["sides"])
     parser.add_argument("--steps", type=int, default=DEFAULT_GEOMETRY["steps"])
     parser.add_argument("--cap-steps", type=int, default=DEFAULT_GEOMETRY["cap_steps"])
@@ -253,7 +267,7 @@ def main(argv=None) -> int:
     try:
         summary = check(seed=args.seed, size=args.size, scenes=args.scenes,
                         frames=args.frames, lattice=args.lattice,
-                        max_pipes=args.max_pipes, geometry=geometry)
+                        max_pipes=args.max_pipes, mode=args.mode, geometry=geometry)
     except NoGLPath as error:
         parser.exit(2, f"dev_smoke: no offscreen software GL path: {error}\n"
                        "        install Mesa EGL (libEGL + llvmpipe) or run the "
