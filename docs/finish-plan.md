@@ -451,6 +451,18 @@ repaint at those sampled endpoints only. The unrelated dispatches
 and possible work outside dispatch still prevent a full write-coverage
 claim. No new original capture was used.
 
+The remaining fixture-only qualification uses one persistent,
+independently paced root sampler and a bounded set of operation-end
+screen snapshots. Do not start one read per damage notification.
+The test must recover the same baseline and four connected,
+alternating tip advances within 250 ms on both stock Wine paths,
+after a black startup burst. A paused split write, an intervening
+clear-and-restore, and reader-induced repaint must not count as an
+advance. Overflow or a potentially visible unaccounted operation
+invalidates the window. If either path fails, stop before another
+original launch rather than expanding this into a general X server
+tracer. If both pass, the separate Single control is still required.
+
 If the diagnostic yields usable visible growth, use it to define a separate
 Multiple implementation and verify it against another usable observation.
 If it still cannot qualify the display or support a growth claim, report
