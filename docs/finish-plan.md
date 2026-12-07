@@ -313,6 +313,27 @@ write and read brackets; deliberately overlap one read to verify it is
 rejected. If the observer misses an update, combines writes, or cannot
 establish a complete bracket, stop before using the original saver.
 
+In four 640×480 Xvfb bursts, the immediate-trigger prototype captured
+all four exact extension images each time. It only produced a fully
+bracketed four-extension witness twice (about 149–158 ms). In the
+other two bursts, some reads started before the writer's `XSync`
+returned, so they were correctly unscored despite matching the expected
+pixels. All four deliberately split writes yielded a partial image
+that the pairing rejected. The immediate trigger is not yet qualified
+as a repeatable timing witness.
+
+On the unmodified Wine build, the passive observer read the exact
+blue-and-white destination after the synthetic swap. Neither a no-op
+nor an unswapped back write produced a notification or changed the
+root. For the synthetic single-buffer fixture, the observer also
+matched the separate root reads after both bare binds, both clears,
+and both marks. The clear and mark reads started before the fixture
+acknowledgments, so pixel agreement alone does not qualify those read
+brackets. The next synthetic check will try one delayed read alongside
+the immediate read; it will still reject ambiguous brackets rather
+than treating the delay itself as proof. No original run used this
+observer.
+
 If the diagnostic yields usable visible growth, use it to define a separate
 Multiple implementation and verify it against another usable observation.
 If it still cannot qualify the display or support a growth claim, report
