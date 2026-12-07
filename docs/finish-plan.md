@@ -36,17 +36,37 @@ handoff done does not make two-mode fidelity 100%.
   If a visual issue leads to tuning against the holdout, reserve a
   different whole launch for the final review.
 - [ ] **Stopped at a control — Multiple presentation qualification.** The
-  physical GLX reader passed the synthetic single-buffer controls but
-  failed the double-buffer swap check. No original Single or Multiple run
-  used this driver. Do not repeat that probe. A separate synthetic pilot
-  will test whether X11 damage notifications can trigger useful reads of
-  the visible destination; do not spend the Multiple run on the pilot.
+  physical GLX reader failed the synthetic double-buffer swap check.
+  The passive X11/Xvfb follow-up also failed the final synthetic
+  qualification. Do not repeat those probes or increase their caps.
 - [ ] **Conditional — Multiple behavior.** Resume only if a different,
   verified completion boundary can pass both synthetic controls and the
   Single positive control. Then allow one bounded Multiple run. If it
   shows interleaved extensions, specify the behavior before delegating
   code and reserve independent validation. The final passive fixture
   qualification failed on both paths; the original attempt remains unused.
+
+### Regrouping on Multiple
+
+`Multiple` is the original saver’s mode label; `MultiPipes` is its saved
+setting. Our working hypothesis is that more than one pipe tip can grow
+before an earlier tip stops. Merely seeing several pipes on screen
+does not distinguish that from Single, which leaves completed routes
+visible. A positive witness is two identifiable tips each growing
+twice, in the order `A → B → A → B` within one uninterrupted 250 ms
+window. That would show interleaved growth, not necessarily two
+updates in the same frame. An unreadable or negative run does not
+disprove concurrency.
+
+Investigate the label and version-specific evidence separately from
+the capture method. Compare only observation paths that avoid the
+already-failed Wine/Xvfb read boundaries. A guest display is an
+option to evaluate because the failure is specific to observation,
+not a new platform milestone or authorization to run any media. Pick
+one candidate with a concrete way to qualify capture continuity,
+then prove it on synthetic inputs and a fresh Single control before
+spending the reserved Multiple run. Do not build a Multiple scheduler
+from the name of the option alone.
 
 The state-preserving front RGB reader, its mock-GL checks, the synthetic
 context-switch fixture, and the pairing tests are integrated. An advisor
