@@ -359,6 +359,18 @@ visible coverage only: two root readers alone still cannot prove that a
 paused partial write was complete. Keep the one Multiple attempt in
 reserve until an independent completion trace can cover either drawable.
 
+Start that trace on the synthetic fixture. Discover which X server
+requests actually deliver the known marker on the direct GLX-window
+path and on the offscreen path forced by a Win32 child window. Keep
+uploads and destination copies separate from map, reparent, and
+redirect operations that can expose an old image. A passive request
+trace can name the operation, connection, and XID; it cannot prove
+that the request finished or was the last operation in the frame.
+If the trace identifies the relevant operations, the next control must
+test a writer-side batch marker and a server fence on the writing
+connection, or an equivalent server-side completion bracket. Do not
+infer completion from another client's round trip or an empty trace.
+
 If the diagnostic yields usable visible growth, use it to define a separate
 Multiple implementation and verify it against another usable observation.
 If it still cannot qualify the display or support a growth claim, report
