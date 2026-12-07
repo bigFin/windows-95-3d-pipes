@@ -387,6 +387,33 @@ execution. The next meaningful check is a server-side write bracket
 or a same-connection fence after the identified destination write,
 paired with a root sample that does not depend on XDamage.
 
+With replies enabled in the tracer, the stock direct fixture produced
+an unambiguous reply to the fence immediately following its shared-memory
+upload on the same connection. The reply was recorded before the
+independent root read, which matched the marker. A separate Xvfb test
+proved that a reply with the same wire sequence on another connection
+does not count. This bounds processing of the known direct fixture
+write; it does not prove all writes in an original-saver frame are covered.
+
+A private Wine build also passed the forced-offscreen fixture after
+adding a same-connection `XSync` immediately after the destination copy.
+The diagnostic identified the copy by source, destination, and request
+sequence. The observer saw the matching fence reply before a separate
+root sample that matched the expected swap image. No-op and back-only
+writes still left the visible crop unchanged. The added wait also
+changed which notifications were observed, so this is a synchronized
+positive control, not evidence that stock offscreen runs have that
+completion boundary or show the same timing.
+
+Before using this approach on the original Multiple mode, qualify a
+bounded observer that handles startup without using one full-root read
+per notification, sees the offscreen destination even without a damage
+event, and rejects gaps in write coverage. A passive Xvfb bracket around
+the actual destination requests is the next candidate. Test it on both
+Wine paths with a paced burst and a split write, then run the Single
+positive control. The stock direct and synchronized offscreen proofs do
+not by themselves open the Multiple gate.
+
 If the diagnostic yields usable visible growth, use it to define a separate
 Multiple implementation and verify it against another usable observation.
 If it still cannot qualify the display or support a growth claim, report
