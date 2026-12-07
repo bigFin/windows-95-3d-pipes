@@ -197,6 +197,39 @@ or presentation requests from either drawable as potential changes to
 that root rectangle. Reject unresolved mapping, overlapping brackets,
 unknown buffer state, and incomplete logs rather than pairing by RGB.
 
+### Diagnostic work split
+
+- The synthetic fixture owns two WGL contexts and one window/DC. It
+  acknowledges a successful bind separately from a color write. The same
+  DC is the test input, not a claim that Wine will use one GLX drawable.
+- The timing tests own a pure pairing rule for one root rectangle. They
+  include conflicting writes from different source drawables, unknown
+  completion, trace boundaries, and recovery at a later qualified write.
+- The coordinator owns the source-pinned hook and private runs. In Wine
+  11.0, `X11DRV_client_surface_present` can attach a client window directly
+  or copy an offscreen surface to the top-level window. Record which path
+  ran and the relevant source and destination identities. A front read and
+  an X11 sample are independent observations, not interchangeable measures.
+
+The capture order is synthetic controls, Single positive control, then at
+most one Multiple run. Do not run the last step unless the same hook and
+comparison pass the controls. Set time and record limits before launching;
+without a qualified presentation boundary, stop and report the limitation.
+
+The stock single-buffer context-switch control passed on pinned Wine/GLX.
+One WGL window/DC produced two GLX drawables and two X11 client windows.
+Each bare bind made the sampled root black; the following no-op left it
+black, and a clear and marker write restored the intended color. All nine
+root samples matched the expected RGB layout after classifying the two
+bind samples as black. An invalid bind left the previous binding intact.
+In a second stock run, a direct read of one pixel in the fixture's front
+buffer returned red, blue, then red on three successive binds, while the
+same root position was black every time. The root was byte-identical
+before and after each of the nine front reads. The corresponding clears
+and marker writes restored agreement. This demonstrates a presentation
+discrepancy in the synthetic fixture, not its cause or its frequency in
+the original saver. No original Multiple run was used for this control.
+
 If the diagnostic yields usable visible growth, use it to define a separate
 Multiple implementation and verify it against another usable observation.
 If it still cannot qualify the display or support a growth claim, report
