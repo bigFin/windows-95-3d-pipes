@@ -6,26 +6,52 @@ saver under Wine is the reference. Byte-exact replay is a diagnostic;
 native capture is not a milestone. Leave the public GLSL baseline and
 PaperToy unchanged. A local release candidate does not authorize publication.
 
-## Next steps, in order
+## What done means
 
-1. **Sign off on the Single candidate.** Compare the frozen 640×480
-   candidate and the reserved Wine launch at normal speed. Recheck growth
-   before occlusion, the crowded part of the scene, and the clear into new
-   growth. Record a pass or name the one recurring defect that blocks
-   handoff. If a fix uses the holdout for tuning, reserve a new whole launch
-   before making another appearance claim.
-2. **Verify the public checkout path.** Test the README recipe from a source-only
-   checkout without original files. Keep the demonstrated candidate and the
-   provisional differences in the handoff. Make a tested commit at each
-   coherent milestone rather than accumulating a long uncommitted queue.
-   Done for this candidate: the source-only checkout passed all 917 tests,
-   passed the smoke render, and generated the 1,970-frame FFV1 demo.
-3. **Run the bounded Multiple diagnostic separately.** First qualify
-   completion and the X11 comparison with a synthetic control and a Single
-   run. If that succeeds, run one diagnostic Multiple capture. If it is
-   inconclusive, document why and keep Multiple outside the Single milestone.
-   Delegate a Multiple implementation only if the evidence can define what
-   it should do.
+**Single handoff:** Someone can generate and watch fresh seeded scenes
+from a source-only checkout. The frozen candidate grows new routes, retains
+old pipes, builds visual density, clears and restarts at both tested sizes.
+The last gate is an uninterrupted normal-speed comparison against the
+reserved Wine launch. Differences in exact colors, geometry bytes, and
+timer internals can remain documented.
+
+**Full two-mode recreation:** In addition to Single, a trustworthy observation
+defines how overlapping tips grow and stop in Multiple, an independent
+implementation reproduces the documented behavior, and a different usable
+Wine run checks it without tuning. If the bounded diagnostic cannot provide
+that evidence, hand off Single and explicitly defer Multiple. Calling that
+handoff done does not make two-mode fidelity 100%.
+
+## Closing checklist
+
+- [x] Technical Single candidate: two distinct seeds at 640×480 and
+  960×540, deterministic event streams, decoded resets and restarts, and
+  the demo generated from a source-only checkout. The latest integration
+  check passed 960 tests and the render smoke check.
+- [ ] **Active — Single playback and handoff.** Watch both frozen 640×480
+  seeds and the held-out Wine run uninterrupted at 1×. Record pass, fail with one
+  concrete blocker, or not observed. If a blocker requires tuning against
+  the holdout, replace it with a new whole launch for final acceptance.
+- [ ] **Separate — Multiple presentation qualification.** Qualify bounded
+  front readback, drawable identity, and root pairing on the synthetic
+  controls, then on Single. Do not spend the Multiple run if those fail.
+- [ ] **Conditional — Multiple behavior.** Run one bounded diagnostic.
+  If it yields evidence of interleaved extensions, specify the supported
+  behavior before delegating code and reserve independent validation.
+  Otherwise record the result as inconclusive and stop this lane.
+
+This round of parallel work is deliberately small: the coding slice owns a
+state-preserving front RGB reader and its mock-GL checks. An advisor checked
+that a normal-speed pass closes Single only, and that the Multiple probe
+does not need to explain the cause of Wine's discrepancy. The coordinator owns the driver hook,
+private probe and captures, and the playback handoff. The synthetic
+context-switch fixture and pairing tests are already integrated; don't
+rebuild or repeat those controls until there's a new probe to qualify.
+
+The earlier source-only recipe check passed 917 tests and produced the
+1,970-frame FFV1 demo. The 960-test integrated run includes later diagnostic
+tests; it is not a second source-only checkout check. Commit coherent,
+tested milestones locally and keep recordings outside Git.
 
 ## Wave 1: Turn useful evidence into a candidate
 

@@ -12,6 +12,10 @@ replay is an aspiration and a diagnostic, not a blocker for reproducing the
 look and generative behavior. See [the fidelity plan](docs/fidelity-plan.md)
 for current results and next steps.
 
+Start with the [closing checklist](docs/finish-plan.md#closing-checklist).
+Single still needs playback sign-off; the bounded Multiple diagnostic is
+a separate lane and does not gate that handoff.
+
 ## Original baseline
 
 - `main` is public at `0982eff`. [CI passed](https://github.com/bigFin/windows-95-3d-pipes/actions/runs/47594326828).
