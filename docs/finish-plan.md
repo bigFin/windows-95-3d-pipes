@@ -174,11 +174,28 @@ write, using Single as a positive control. A nonblack unswapped back
 buffer is not evidence of presentation. Budget one diagnostic attempt;
 if the completion check or control fails, mark it inconclusive.
 
-The existing Multiple trace reports thousands of context changes and flushes
-but no swap record under its enabled trace channels. Do not infer “no swaps”
-from that trace. The diagnostic needs to log the active context and drawable,
-check whether rendering targets front or back, and distinguish completion
-after a front-buffer write from completion after a successful swap.
+The pinned Wine 11.0 source gives this diagnostic a more useful starting
+point than the WGL API alone. `win32u` requests presentation when
+`context_sync_drawables` successfully binds a different drawable or context.
+The X11 driver handles that request in `x11drv_surface_flush`. Wine also
+has a separate forced-swap path for front-buffer emulation; instrumenting
+only app calls to `wglSwapBuffers` would miss it.
+
+This matters in the existing traces. The Single trace shows one GLX
+context and one client window. The Multiple trace shows four GLX contexts
+using two distinct drawable/client-window identities under one Wine
+window, with 4,206 driver bind records and 4,206 driver presentation
+requests. There are no driver surface-swap records in either trace.
+These are trace counts, not proof of completion, successful presentation,
+or one drawable per pipe. Do not infer “no swaps” beyond the logged path.
+
+Start at the driver bind and presentation boundary, recording which source
+drawable was requested and which mapped client window it belongs to.
+Qualify a bounded front read against the root sample on synthetic front,
+unswapped back, swapped back, and context-switch controls. Count writes
+or presentation requests from either drawable as potential changes to
+that root rectangle. Reject unresolved mapping, overlapping brackets,
+unknown buffer state, and incomplete logs rather than pairing by RGB.
 
 If the diagnostic yields usable visible growth, use it to define a separate
 Multiple implementation and verify it against another usable observation.
