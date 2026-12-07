@@ -45,7 +45,8 @@ handoff done does not make two-mode fidelity 100%.
   verified completion boundary can pass both synthetic controls and the
   Single positive control. Then allow one bounded Multiple run. If it
   shows interleaved extensions, specify the behavior before delegating
-  code and reserve independent validation.
+  code and reserve independent validation. The final passive fixture
+  qualification failed on both paths; the original attempt remains unused.
 
 The state-preserving front RGB reader, its mock-GL checks, the synthetic
 context-switch fixture, and the pairing tests are integrated. An advisor
@@ -462,6 +463,30 @@ advance. Overflow or a potentially visible unaccounted operation
 invalidates the window. If either path fails, stop before another
 original launch rather than expanding this into a general X server
 tracer. If both pass, the separate Single control is still required.
+
+**Stop reached.** The final stock-Wine burst completed all eight writer
+phases on each path, with no per-frame reader acknowledgments. The
+server observer armed successfully; its own GetImage validation check
+found no changed endpoint hashes in these runs.
+
+- **Direct:** The server captured the separate baseline and all four
+  exact extensions. The persistent reader saw the four extensions
+  but missed the baseline: the fixture's lazy context work left
+  about 3 ms between the server's baseline snapshot and its next
+  captured write. The trace also contains reparents between growth writes,
+  so the matched growth frames alone do not establish continuity.
+- **Offscreen:** The persistent reader again saw the four extensions
+  but missed the baseline. The operation-end observer hit its
+  16-image cap before the final extension. Before the cap, the
+  destination temporarily returned to black or to a previous growth
+  state between forward advances. Increasing the image cap would
+  not remove those visible interruptions.
+
+These are demonstrated failures on the synthetic fixtures, not a
+finding about original Multiple behavior. Do not spend the original
+attempt or repeat this observer with larger caps. Keep the Single
+candidate available for local use; the 1× visual sign-off still needs
+an approved private viewer.
 
 If the diagnostic yields usable visible growth, use it to define a separate
 Multiple implementation and verify it against another usable observation.
