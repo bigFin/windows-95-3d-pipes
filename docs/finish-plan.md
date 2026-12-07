@@ -256,6 +256,22 @@ and marker writes restored agreement. This demonstrates a presentation
 discrepancy in the synthetic fixture, not its cause or its frequency in
 the original saver. No original Multiple run was used for this control.
 
+The bounded reader also compiled against real i686 Win32 GL declarations
+and read the entire 320×240 synthetic client through Wine. In the
+single-buffer control, three binds retained the expected colored front
+images while the root was black. A previous trial saw the prior drawable
+on the root instead of black. Clears and marks restored equality, and
+root bytes stayed unchanged around each read. These are full-region hash
+comparisons, not just a corner-pixel check.
+
+The double-buffer control did **not** qualify the WGL read as a general
+presentation witness. Back-only draws were absent from X11, and X11
+showed the correct marker after the controlled swap, but the front
+read's full-image hash stayed black both before and after that swap.
+This was the app-facing WGL read path, not a confirmed physical GLX
+front read at the driver boundary. Test the latter before claiming a
+completion-qualified probe. Do not run Multiple on this result.
+
 If the diagnostic yields usable visible growth, use it to define a separate
 Multiple implementation and verify it against another usable observation.
 If it still cannot qualify the display or support a growth claim, report

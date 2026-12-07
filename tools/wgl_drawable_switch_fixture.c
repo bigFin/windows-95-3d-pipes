@@ -133,6 +133,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define WFR_GL_FUNCTIONS_ARE_STDCALL
+#define WFR_IMPLEMENTATION
+#include "wine_front_rgb.h"
+
 #define FIXTURE_DEFAULT_W 320
 #define FIXTURE_DEFAULT_H 240
 #define FIXTURE_TITLE "wgl_drawable_switch_fixture"
@@ -333,6 +337,41 @@ static int read_front_corner(unsigned char out[3])
     glPixelStorei(GL_PACK_ALIGNMENT, alignment);
     glReadBuffer((GLenum)buffer);
     return drain_gl_error() == GL_NO_ERROR;
+}
+
+/* Exercise the same reader the observer will use. Hash rows in X11 order;
+ * the parent compares with the independently sampled client rectangle. */
+static int read_front_frame(uint64_t *hash)
+{
+    static unsigned char rgb[WFR_MAX_WIDTH * WFR_MAX_HEIGHT * WFR_BYTES_PER_PIXEL];
+    const char *version = (const char *)glGetString(GL_VERSION);
+    GLint profile = 0;
+    unsigned major, minor;
+    int status, y;
+    size_t x, stride;
+    const wfr_front_rgb_request request = {
+        glGetIntegerv, glReadBuffer, glPixelStorei, glReadPixels,
+        g_client_w, g_client_h, rgb, sizeof(rgb)
+    };
+
+    if (!version || sscanf(version, "%u.%u", &major, &minor) != 2 ||
+        major < 3 || (major == 3 && minor < 2))
+        return 0;
+    glGetIntegerv(0x9126 /* GL_CONTEXT_PROFILE_MASK */, &profile);
+    if (!(profile & 0x2 /* GL_CONTEXT_COMPATIBILITY_PROFILE_BIT */))
+        return 0;
+    status = wfr_read_front_rgb(&request);
+    if (status != WFR_OK || drain_gl_error() != GL_NO_ERROR)
+        return 0;
+
+    *hash = UINT64_C(14695981039346656037);
+    stride = (size_t)g_client_w * WFR_BYTES_PER_PIXEL;
+    for (y = g_client_h; y-- > 0;)
+        for (x = 0; x < stride; ++x) {
+            *hash ^= rgb[(size_t)y * stride + x];
+            *hash *= UINT64_C(1099511628211);
+        }
+    return 1;
 }
 
 /* Prepare a context on the shared DC: select its pixel format, create its
@@ -678,6 +717,18 @@ int main(int argc, char **argv)
         } else if (strcmp(verb, "noop") == 0) {
             /* Negative control: acknowledge without touching GL. */
             printf("DONE noop\n");
+            fflush(stdout);
+            continue;
+        } else if (strcmp(verb, "frontframe") == 0) {
+            const struct ctx_desc *cur = current_desc();
+            uint64_t hash;
+            if (cur == NULL || !read_front_frame(&hash)) {
+                printf("ERROR frontframe read_back_failed\n");
+                exit_code = 1;
+            } else {
+                printf("FRONTFRAME current=%s fnv64=%016llx\n",
+                       cur->name, (unsigned long long)hash);
+            }
             fflush(stdout);
             continue;
         } else if (strcmp(verb, "frontpixel") == 0) {

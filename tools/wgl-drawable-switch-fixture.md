@@ -97,6 +97,7 @@ every field is one whitespace-separated token.
 | `bind ...` when `MakeCurrent` fails | `ERROR bind bind_failed_<code>` | `code` is `GetLastError`. Previous binding stays; nothing is drawn. Exit code becomes 1. |
 | `bindinfo` | `BINDING current=... hglrc_0x... hdc=...` | Read-only report of `wglGetCurrentContext` / `wglGetCurrentDC`. |
 | `frontpixel` | `FRONT current=... rgb=R,G,B` | Read one background pixel from the fixture's default front buffer and restore the read/pack state. An X11 sample before and after checks whether the read itself changed the root. |
+| `frontframe` | `FRONTFRAME current=... fnv64=...` | Use the shared bounded reader on the whole client area. Hash the top-down RGB8 frame so the parent can compare it with an independent X11 crop. This requires a compatibility context at GL 3.2 or newer and dimensions no greater than 640×480. |
 | `mark` / `drawid` | `DONE mark` / `DONE drawid` | Draw the current context's marker, flush + finish, sample one corner. `drawid` is an alias of `mark` by design. |
 | `mark` with no current context | `ERROR mark no_current_context` | Should not occur in normal scripts. |
 | `mark` when the corner readback or `GL` reports an error | `ERROR mark read_back_failed` or `ERROR mark gl_error_0x....` | Exit code becomes 1. |
