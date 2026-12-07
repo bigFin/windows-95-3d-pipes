@@ -334,6 +334,31 @@ the immediate read; it will still reject ambiguous brackets rather
 than treating the delay itself as proof. No original run used this
 observer.
 
+Adding one confirmation read 5 ms after notification dequeue gave a
+fully bracketed witness in eight of eight new 640×480 Xvfb bursts
+(about 129–141 ms). The scorer refused the partial update each time.
+The confirmation is a second candidate read, not a completion signal.
+The revised Wine fixture pass found an exact sample after each changed
+command's acknowledgment and before the next command. One no-op interval
+contained unchanged notifications, so event count alone is not evidence
+of a visible update.
+
+The fresh, ten-second Single positive control failed on startup load.
+The raw event observer reached its 280-read cap at about 6.13 s with
+all-black pixels. Of those reads, 270 reported queued events (up to
+1,193 at once). The periodic sampler first saw growth at about 7.46 s
+and recorded 153 visible samples. There were no matching growth windows.
+Increasing the record cap alone would not address the notification
+backlog. No Multiple run was made.
+
+To qualify a revised observer on Single, require two nonoverlapping
+250 ms windows of sustained growth, with both readers seeing the same
+baseline and at least four ordered, exact full-image matches that show
+an identifiable advancing tip. Report gaps and backlog. That qualifies
+visible coverage only: two root readers alone still cannot prove that a
+paused partial write was complete. Keep the one Multiple attempt in
+reserve until an independent completion trace can cover either drawable.
+
 If the diagnostic yields usable visible growth, use it to define a separate
 Multiple implementation and verify it against another usable observation.
 If it still cannot qualify the display or support a growth claim, report
