@@ -13,15 +13,17 @@ look and generative behavior. See [the fidelity plan](docs/fidelity-plan.md)
 for current results and next steps.
 
 Start with the [closing checklist](docs/finish-plan.md#closing-checklist).
-Single still needs playback sign-off; the bounded Multiple diagnostic is
-a separate lane and does not gate that handoff.
+The standalone Single candidate is ready for local use. The uninterrupted
+visual pacing comparison is not signed off. Multiple stopped at a failed
+synthetic presentation check and does not gate Single.
 
-## Original baseline
+## Historical public prototype
 
-- `main` is public at `0982eff`. [CI passed](https://github.com/bigFin/windows-95-3d-pipes/actions/runs/47594326828).
+- The public prototype baseline was `0982eff`. [CI passed](https://github.com/bigFin/windows-95-3d-pipes/actions/runs/47594326828).
   All 15 local tests passed with PaperToy’s packaged renderer, including three
-  rendered scenes. A separate 512-seed route sweep passed. No exact Windows
-  capture or binary has been obtained, and no decompilation has been done.
+  rendered scenes. A separate 512-seed route sweep passed. That prototype
+  predates the [verified OSR2 reference](docs/osr2-reference.md) and the
+  standalone Single candidate.
 - The [published GIF](https://raw.githubusercontent.com/bigFin/windows-95-3d-pipes/main/docs/classic-pipes.gif)
   shows **one whole scene at 4× speed**, not the full variety. The shader itself
   still only has three fixed scenes. Each takes about 45 seconds to grow,

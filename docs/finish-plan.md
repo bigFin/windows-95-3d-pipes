@@ -28,10 +28,13 @@ handoff done does not make two-mode fidelity 100%.
   960×540, deterministic event streams, decoded resets and restarts, and
   the demo generated from a source-only checkout. The latest integration
   check passed 960 tests and the render smoke check.
-- [ ] **Active — Single playback and handoff.** Watch both frozen 640×480
-  seeds and the held-out Wine run uninterrupted at 1×. Record pass, fail with one
-  concrete blocker, or not observed. If a blocker requires tuning against
-  the holdout, replace it with a new whole launch for final acceptance.
+- [ ] **Single visual playback — not observed.** The frozen 640×480
+  seeds and held-out Wine run still need an uninterrupted 1× visual
+  comparison. This session has no live video viewer; frame checkpoints
+  and player timing do not substitute for seeing the movement. The
+  candidate remains available for local use without that sign-off.
+  If a visual issue leads to tuning against the holdout, reserve a
+  different whole launch for the final review.
 - [ ] **Stopped at a control — Multiple presentation qualification.** The
   physical GLX reader passed the synthetic single-buffer controls but
   failed the double-buffer swap check. No original Single or Multiple run
@@ -42,18 +45,18 @@ handoff done does not make two-mode fidelity 100%.
   shows interleaved extensions, specify the behavior before delegating
   code and reserve independent validation.
 
-This round of parallel work is deliberately small: the coding slice owns a
-state-preserving front RGB reader and its mock-GL checks. An advisor checked
-that a normal-speed pass closes Single only, and that the Multiple probe
-does not need to explain the cause of Wine's discrepancy. The coordinator owns the driver hook,
-private probe and captures, and the playback handoff. The synthetic
-context-switch fixture and pairing tests are already integrated; don't
-rebuild or repeat those controls until there's a new probe to qualify.
+The state-preserving front RGB reader, its mock-GL checks, the synthetic
+context-switch fixture, and the pairing tests are integrated. An advisor
+confirmed that a normal-speed visual pass closes Single only and that
+Multiple does not require explaining Wine's display discrepancy. Don't
+repeat the synthetic controls until there's a new probe to qualify.
 
-The earlier source-only recipe check passed 917 tests and produced the
-1,970-frame FFV1 demo. The 960-test integrated run includes later diagnostic
-tests; it is not a second source-only checkout check. Commit coherent,
-tested milestones locally and keep recordings outside Git.
+A fresh `git archive` of the integrated source, without `AGENTS.md` or
+private reference files, ran all 960 tests successfully (3 skips) and
+passed the render smoke check. The README recipe generated a 640×480
+FFV1 demo; FFprobe decoded all 1,970 frames. The replay JSON and decoded
+frame stream matched the frozen `20261206` candidate. Keep recordings
+outside Git.
 
 ## Wave 1: Turn useful evidence into a candidate
 
