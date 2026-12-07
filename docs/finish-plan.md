@@ -38,7 +38,9 @@ handoff done does not make two-mode fidelity 100%.
 - [ ] **Stopped at a control — Multiple presentation qualification.** The
   physical GLX reader passed the synthetic single-buffer controls but
   failed the double-buffer swap check. No original Single or Multiple run
-  used this driver. Do not repeat the same probe or spend the Multiple run.
+  used this driver. Do not repeat that probe. A separate synthetic pilot
+  will test whether X11 damage notifications can trigger useful reads of
+  the visible destination; do not spend the Multiple run on the pilot.
 - [ ] **Conditional — Multiple behavior.** Resume only if a different,
   verified completion boundary can pass both synthetic controls and the
   Single positive control. Then allow one bounded Multiple run. If it
@@ -298,6 +300,18 @@ qualify as a presentation witness. The result does not prove where or
 when the image became visible, or establish any original saver behavior.
 The Multiple lane stopped at this control; the original saver was not
 launched with the probe.
+
+The next experiment reads root pixels after an X11 damage notification.
+The notification is only a trigger, not proof that a complete image
+reached the screen. First test an isolated synthetic X11 writer. Then
+check the existing Wine fixture: the unswapped back write must not change
+the visible crop, the swapped marker must match exactly, and bare binds
+must remain distinguishable from clear and mark writes. A paced synthetic
+burst must yield the baseline and all four distinct extensions in order
+within 250 ms, without the writer waiting for each read. Use independent
+write and read brackets; deliberately overlap one read to verify it is
+rejected. If the observer misses an update, combines writes, or cannot
+establish a complete bracket, stop before using the original saver.
 
 If the diagnostic yields usable visible growth, use it to define a separate
 Multiple implementation and verify it against another usable observation.
