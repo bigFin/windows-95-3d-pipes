@@ -130,6 +130,19 @@ are approximations, not timing recovered from Wine. This review used
 decoded times and visual checkpoints; an uninterrupted normal-speed
 viewing comparison has not been signed off.
 
+A full-frame timing audit compared consecutive decoded images in four
+held-out growth intervals and four candidate intervals, excluding the
+clear. The median time between changed samples was 17 ms in Wine and
+20 ms in the candidate. The longest unchanged stretch in each interval
+was 117–300 ms in Wine and 240–340 ms in the candidate. These are exact
+image-change measurements at the files' respective sample rates, not
+pipe-link timer measurements or proof that every change is perceptible.
+At equal elapsed-time checkpoints, the two Wine scenes varied in how
+quickly they filled the screen and reset, and so did the two candidate
+seeds. The candidate had slightly longer short holds but did not show
+a multi-second freeze. This narrows playback review to how the route
+and clear pacing feel, rather than a suspected encoding stall.
+
 ## Wave 2: Integrate and qualify Single
 
 1. Freeze the candidate options before the held-out review. Compare at least
