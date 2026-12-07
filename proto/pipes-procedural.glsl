@@ -28,25 +28,33 @@ uint pipesMix(uint h) {
     return h ^ (h >> 16u);
 }
 
-int pipesIndex(ivec3 cell) {
-    return cell.x + 8 * cell.y + 64 * cell.z;
+const int PIPES_OFFSET[6] = int[6](1, -1, 8, -8, 64, -64);
+
+ivec3 pipesCell(int id) {
+    return ivec3(id & 7, (id >> 3) & 7, id >> 6);
 }
 
-int pipesNext(ivec3 cell, int heading, uint randomBits, in uint used[16]) {
-    // Favor runs without forcing them. Otherwise, sample every direction
-    // in a seeded order, so an early blocked direction never ends a pipe.
-    int first = int(randomBits % 6u);
-    int stride = (randomBits & 8u) == 0u ? 1 : 5;
-    bool favorStraight = heading >= 0 && ((randomBits >> 4u) & 7u) < 3u;
-    for (int k = 0; k < 7; ++k) {
-        if (k == 0 && !favorStraight) continue;
-        int dir = k == 0 ? heading : (first + (k - 1) * stride) % 6;
-        if (heading >= 0 && (dir == (heading ^ 1) || (k != 0 && favorStraight && dir == heading)))
-            continue;
-        ivec3 next = cell + PIPES_DIR[dir];
-        if (any(lessThan(next, ivec3(0))) || any(greaterThan(next, ivec3(7)))) continue;
-        int id = pipesIndex(next);
-        if ((used[id >> 5] & (1u << uint(id & 31))) == 0u) return dir;
+bool pipesOpen(int id, int dir, uint boundary, in uint used[16]) {
+    if ((boundary & (1u << uint(dir))) != 0u) return false;
+    int next = id + PIPES_OFFSET[dir];
+    return (used[next >> 5] & (1u << uint(next & 31))) == 0u;
+}
+
+int pipesNext(int id, ivec3 cell, int heading, uint randomBits, in uint used[16]) {
+    uint boundary = uint(cell.x == 7) | (uint(cell.x == 0) << 1u) |
+                    (uint(cell.y == 7) << 2u) | (uint(cell.y == 0) << 3u) |
+                    (uint(cell.z == 7) << 4u) | (uint(cell.z == 0) << 5u);
+    bool straight = heading >= 0 && ((randomBits >> 4u) & 7u) < 3u;
+    if (straight && pipesOpen(id, heading, boundary, used)) return heading;
+    int dir = int(randomBits % 6u);
+    int stride = (randomBits & 8u) == 0u ? 1 : -1;
+    int back = heading < 0 ? -1 : (heading ^ 1);
+    for (int k = 0; k < 6; ++k) {
+        if (dir != back && (!straight || dir != heading) && pipesOpen(id, dir, boundary, used))
+            return dir;
+        dir += stride;
+        if (dir == 6) dir = 0;
+        if (dir == -1) dir = 5;
     }
     return -1;
 }
@@ -169,22 +177,22 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
             }
         }
         if (start < 0) break;
-        ivec3 cell = ivec3(start & 7, (start >> 3) & 7, start >> 6);
+        int id = start;
         int heading = -1;
         int lengthLimit = 18 + int((seed >> 9u) % 15u);
         for (int step = 0; step <= lengthLimit && tick <= visible; ++step) {
-            int id = pipesIndex(cell);
+            ivec3 cell = pipesCell(id);
             used[id >> 5] |= 1u << uint(id & 31);
             seed = pipesMix(seed + 0x9e3779b9u);
             int next = (tick == visible || step == lengthLimit)
-                     ? -1 : pipesNext(cell, heading, seed, used);
+                     ? -1 : pipesNext(id, cell, heading, seed, used);
             vec3 center = (vec3(cell) - 3.5) * PIPES_STEP;
             if (all(lessThanEqual(abs(center.xy - p * (eye.z - center.z)), cellGuard)) &&
                 pipesShape(eye, ray, inverseRay, center, heading, next, best, normal))
                 color = PIPES_COLORS[(firstColor + 3 * route) % 7];
             ++tick;
             if (next < 0) break;
-            cell += PIPES_DIR[next];
+            id += PIPES_OFFSET[next];
             heading = next;
         }
     }
