@@ -48,15 +48,18 @@ exact OSR2 fidelity.
 
 ### Generated PaperToy wallpaper
 
-`python3 -m tools.export_pipes_shader` makes a new standalone
-`mainImage` GLSL file from one seeded standalone replay. Single is
-the default; `--mode multiple` keeps the preview's alternating tips.
-Only `iTime` and `iResolution` are required after export. Each file
-loops its baked layout, and a different seed produces a different file.
-The geometry follows the existing replay; shading and the reset pattern
-are shader approximations. There is no runtime layout generation.
+`python3 -m tools.export_pipes_shader` makes a standalone `mainImage`
+GLSL file from seeded standalone replays. The default export embeds
+three different layouts for each mode, with a dissolve and black frame
+before the next layout. Only `iTime` and `iResolution` are required
+after export. Single is the default; edit `#define PIPES_MULTIPLE 0`
+to `1` to get the preview's alternating tips in the same file. A
+different seed produces a different sequence. The geometry follows
+the existing replays; shading and the reset pattern are shader
+approximations. There is no runtime layout generation.
 
-For seed `20261206`, PaperToy's packaged helper compiled both shaders
+With the earlier one-layout export for seed `20261206`, PaperToy's
+packaged helper compiled both shaders
 and rendered cap, bend, buildup, dissolve, black and restart. Early
 and dense 384×216 foreground overlap against the same replay ranged
 from 98.96% to 99.94% (intersection divided by union). The sparse
@@ -65,6 +68,17 @@ an RTX 3090 at 1920×1080 reached 1.23 ms (Single) and 1.29 ms
 (Multiple) at the 95th percentile across 32 warm dense frames.
 This is not a live PaperToy compositor or Library test. No installed
 shader or existing Library entry was changed.
+
+The three-layout export packs repeated dimensions and per-tile piece
+lists so both modes fit the NVIDIA driver as well as the PaperToy
+source limit. The default file is about 421 kB. PaperToy's packaged
+helper rendered growth, dissolve, and opaque black for all six
+layouts, and the first growth checkpoint repeated byte for byte after
+the full loop in each mode. The six fully grown 384×216 silhouettes
+matched their corresponding replays at 99.71–99.94% foreground overlap.
+At 1920×1080 on the RTX 3090, the slowest layout took 2.28 ms at
+the 95th percentile across 32 warm offscreen draws per layout. This
+measures the shader draw, not desktop presentation.
 
 **Single handoff:** Someone can generate and watch fresh seeded scenes
 from a source-only checkout. The frozen candidate grows new routes, retains

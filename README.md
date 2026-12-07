@@ -118,17 +118,22 @@ same timestamp.
 Use the standalone generator's routes in a new `.glsl` file:
 
 ```sh
-python3 -m tools.export_pipes_shader out/Pipes-Seeded-Single.glsl
-python3 -m tools.export_pipes_shader out/Pipes-Seeded-Multiple.glsl --mode multiple
+python3 -m tools.export_pipes_shader out/Pipes-Seeded.glsl
 ```
 
-Paste either file into the PaperToy Library or copy it to a watched
-shader folder. It plays without Python, a movie, or textures. Each file
-contains one baked scene that grows, dissolves to black, and loops.
-Change `--seed` and choose a new output filename for a different layout.
-The original three-scene shader above is unchanged. The new shader
-uses the standalone camera and growth order, with its own lighting and
-tile dissolve; Multiple is an approximation, not a verified OSR2 match.
+Paste the file into the PaperToy Library or copy it to a watched
+shader folder. It plays without Python, movies, or textures. It grows
+three different seeded scenes, dissolving each to black before the next
+starts. The whole sequence then repeats. To switch modes, edit the
+line `#define PIPES_MULTIPLE 0` at the top to use `1`. It is an edit to
+the shader, not a separate PaperToy control. Use `--mode multiple`
+to generate it with that setting already selected.
+
+Change `--seed` and choose a new output filename for another set of
+layouts. The original three-scene shader above is unchanged. The new
+shader uses the standalone camera and growth order, with its own
+lighting and tile dissolve; Multiple is an approximation, not a
+verified OSR2 match.
 
 No original Microsoft binary, source, texture, or capture is included. This
 project is not affiliated with Microsoft. The original code in this repository

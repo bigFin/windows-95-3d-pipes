@@ -165,13 +165,13 @@ bool pipeElbow(vec3 o, vec3 d, float radius, float span,
     return hit;
 }
 
-float pipeDissolveThreshold(vec2 p) {
+float pipeDissolveThreshold(vec2 p, uint scene) {
     // Small square blocks on the height plane, independent of the CSR bins.
     ivec2 cell = ivec2(floor(32.0 * p));
     // Offset the signed coordinates before converting to uint. Mix in uint
     // space so the tile pattern is stable across resolutions and time.
     uvec2 key = uvec2(cell + ivec2(65536));
-    uint bits = key.x * 2246822519u ^ key.y * 3266489917u;
+    uint bits = key.x * 2246822519u ^ key.y * 3266489917u ^ scene * 2654435761u;
     bits ^= bits >> 15u;
     bits *= 668265263u;
     bits ^= bits >> 13u;
@@ -189,35 +189,58 @@ vec3 pipeShade(vec3 normal, vec3 base) {
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     fragColor = vec4(0.0, 0.0, 0.0, 1.0);
-    float grow = (float(PIPE_LAST_FRAME) + 1.0) / PIPE_FPS;
+    float cycleEnd = PIPE_SCENE_ENDS[PIPE_SCENES - 1];
+    float cycleTime = mod(max(iTime, 0.0), cycleEnd);
+    // Roundoff in mod can leave the result just outside the cycle.
+    if (cycleTime < 0.0) cycleTime += cycleEnd;
+    if (cycleTime >= cycleEnd) cycleTime = 0.0;
+
+    int scene = 0;
+    float sceneStart = 0.0;
+    for (int next = 1; next < PIPE_SCENES; ++next) {
+        float sceneEnd = PIPE_SCENE_ENDS[next - 1];
+        if (cycleTime < sceneEnd) break;
+        scene = next;
+        sceneStart = sceneEnd;
+    }
+    if (cycleTime >= PIPE_SCENE_ENDS[scene] - PIPE_BLANK_SECONDS) return;
+
+    float time = cycleTime - sceneStart;
+    float lastFrame = float(PIPE_LAST_FRAMES[scene]);
+    float grow = (lastFrame + 1.0) / PIPE_FPS;
     float dissolveAt = grow + PIPE_HOLD_SECONDS;
-    float blankAt = dissolveAt + PIPE_DISSOLVE_SECONDS;
-    float time = mod(max(iTime, 0.0), blankAt + PIPE_BLANK_SECONDS);
-    if (time >= blankAt) return;
 
     vec2 p = (2.0 * fragCoord - iResolution.xy) / iResolution.y;
     if (abs(p.x) > PIPE_X_EXTENT || abs(p.y) > 1.0) return;
     if (time >= dissolveAt &&
-        pipeDissolveThreshold(p) < (time - dissolveAt) / PIPE_DISSOLVE_SECONDS) return;
+        pipeDissolveThreshold(p, uint(scene)) < (time - dissolveAt) / PIPE_DISSOLVE_SECONDS) return;
 
-    uint frame = uint(min(floor(time * PIPE_FPS), float(PIPE_LAST_FRAME)));
+    uint frame = uint(min(floor(time * PIPE_FPS), lastFrame));
     ivec2 dims = ivec2(PIPE_COLUMNS, PIPE_ROWS);
     vec2 grid = (0.5 + 0.5 * p / vec2(PIPE_X_EXTENT, 1.0)) * vec2(dims);
     ivec2 cell = clamp(ivec2(grid), ivec2(0), dims - 1);
     uint tile = uint(cell.y * PIPE_COLUMNS + cell.x);
-    uint nextTile = tile + 1u;
-    uint first = pipeReadOffset(tile);
-    uint end = min(pipeReadOffset(nextTile), PIPE_TILE_ID_COUNT);
+    // Each scene owns its offset block, including the final tile's sentinel.
+    // Offset values already index the shared tile-ID table.
+    uint offset = uint(scene * PIPE_TILE_STRIDE) + tile;
+    uint first = pipeReadOffset(offset);
+    uint end = min(pipeReadOffset(offset + 1u), PIPE_TILE_BYTE_COUNT);
 
     vec3 ray = vec3(p, -1.0);
     float closest = 299.0;
     uint winner = 0u;
     uint colour = 0u;
     vec3 surface = vec3(0.0);
-    for (uint i = first; i < end; ++i) {
-        uint id = pipeReadTileID(i);
-        uvec4 piece = pipeReadPiece(id);
-        if (piece.y >> 16u > frame) continue;
+    uint id = 0xffffffffu; // The first delta is the ID plus one.
+    for (uint i = first; i < end;) {
+        uint deltaID = pipeReadTileByte(i++);
+        if (deltaID == 0u) {
+            uint low = pipeReadTileByte(i++);
+            deltaID = low | (pipeReadTileByte(i++) << 8u);
+        }
+        id += deltaID;
+        uvec3 piece = pipeReadPiece(id);
+        if (piece.y >> 16u > frame) break; // All later IDs activate no earlier.
         vec3 origin = (vec3(uvec3(piece.x, piece.x >> 10u, piece.x >> 20u) & 1023u) - 512.0)
                     * 0.125;
         vec3 fwd = pipeDirection(piece.y & 7u);
