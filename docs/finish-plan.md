@@ -1,0 +1,174 @@
+# Finish plan
+
+Finish the independent Single-mode recreation first. Keep Multiple mode
+as a separate fidelity target until it can be observed. The verified OSR2
+saver under Wine is the reference. Byte-exact replay is a diagnostic;
+native capture is not a milestone. Leave the public GLSL baseline and
+PaperToy unchanged. A local release candidate does not authorize publication.
+
+## Next steps, in order
+
+1. **Sign off on the Single candidate.** Compare the frozen 640×480
+   candidate and the reserved Wine launch at normal speed. Recheck growth
+   before occlusion, the crowded part of the scene, and the clear into new
+   growth. Record a pass or name the one recurring defect that blocks
+   handoff. If a fix uses the holdout for tuning, reserve a new whole launch
+   before making another appearance claim.
+2. **Verify the public checkout path.** Test the README recipe from a source-only
+   checkout without original files. Keep the demonstrated candidate and the
+   provisional differences in the handoff. Make a tested commit at each
+   coherent milestone rather than accumulating a long uncommitted queue.
+   Done for this candidate: the source-only checkout passed all 917 tests,
+   passed the smoke render, and generated the 1,970-frame FFV1 demo.
+3. **Run the bounded Multiple diagnostic separately.** First qualify
+   completion and the X11 comparison with a synthetic control and a Single
+   run. If that succeeds, run one diagnostic Multiple capture. If it is
+   inconclusive, document why and keep Multiple outside the Single milestone.
+   Delegate a Multiple implementation only if the evidence can define what
+   it should do.
+
+## Wave 1: Turn useful evidence into a candidate
+
+| Lane | Owner | What changes a decision |
+| --- | --- | --- |
+| Route behavior | DeepSeek, then coordinator | Reproduce the seeded benchmark, then compare candidates on the same seeds and on a separate seed range. Keep the old rule if a better turn score comes at the cost of visibly worse density or frequent extreme first routes. |
+| Generated lighting | DeepSeek, then coordinator | Make the existing fixed-function renderer usable with generated routes without changing geometry or timing. Compare it with the current preview at the same camera and seed; keep it opt-in until held-out references show a visible improvement. |
+| Wine evidence | Coordinator | Reserve independent Single footage for the final review. Separately qualify one Multiple presentation diagnostic against the actual drawable and buffer; do not reuse Single's flush assumptions. |
+| Finish criteria | Advisor, then coordinator | Check that the acceptance bar is observable and that an unreadable Multiple run cannot send Single back to the research phase. |
+
+To reproduce the route-policy comparison on the calibration seed range:
+
+```sh
+python3 -m tools.benchmark_routes --seed-start 0 --seeds 200 \
+  --straight-weight 4 --straight-weight 3 --indent 2
+```
+
+Use `--seed-start 200` for a separate generator sample. The command
+compares policies on the same seeds and reads no Wine evidence. Its
+numbers describe the generator, not the original's distribution.
+
+Use the current replay, palette and route policy as controls. Before tuning,
+name the calibration footage and the separate held-out footage in private
+notes. Compare whole scenes for pace, apparent tube width, color and
+highlight, density, and reset. Count route links and occupancy separately
+from screen coverage. Use stock Wine footage for displayed pacing and the
+timed observer only for state or pixel diagnostics. Don't compare two
+different layouts as if their pixels should line up.
+
+### Acceptance setup
+
+- The baseline uses two scenes each from seeds `20261206` and `20261207`,
+  with the current route and palette defaults. Use the existing preview
+  camera, 30 fps, and the opt-in 11-pixel clear at 64 tiles per frame as
+  the baseline playback settings, not as claims about the saver.
+- Render at `640×480` for visual comparison and `960×540` to check that
+  the same implementation works at a wider size. Regenerate each replay
+  twice and compare event streams. Different seeds must change routes,
+  not merely the colors.
+- Use `glx-default-01` and the existing state captures for calibration.
+  Reserve a fresh, whole stock Single launch, `single-finish-holdout-01`,
+  for the final comparison. If it is used to change the candidate, it
+  becomes a development run and no longer qualifies as held out.
+- At normal playback speed, reject candidates with recurring seams or
+  stale geometry, an incomplete or visibly wrong reset, or a consistent
+  difference in buildup, palette, or pace large enough to change the
+  experience. Report smaller differences without claiming exact fidelity.
+
+The baseline replays for both seeds reproduced byte for byte on repeat
+generation and followed different routes. The `20261207` wide movie
+encoded 2,205 frames at 960×540. Decoded checkpoints confirmed a visible
+tile clear, two black frames at the transition, and fresh growth. This
+qualifies the wider baseline render, not the final appearance claim.
+
+For the pacing comparison, the calibration recording's six near-empty
+valleys fell at 21.400, 34.700, 54.617, 73.750, 95.900 and 106.367
+seconds. The gaps are about 10.5–22.2 seconds. They are visible coverage
+minima, not exact reset times. The two generated baselines take about
+29.8 and 33.5 seconds to reach their first logical clear at 30 fps.
+Compare a faster playback candidate with its clear timed separately so
+the reset isn't accidentally sped up by the same factor. Do not infer
+native cadence from this calibration recording.
+
+For a preview-only A/B, render the same replay at `--fps 50` with
+`--clear-tile-size 11 --clear-tiles-per-frame 32`, once as-is and once
+with `--fixed-lighting`. This puts the first logical clear of seed
+`20261206` at 17.9 seconds before the inserted tile frames. The lighting
+option uses the observed light direction and provisional material colors
+and highlights. Neither option changes routes or playback defaults.
+
+### Candidate for held-out review
+
+Keep the baseline route policy and use the same two seeds and sizes.
+Enable `"shuffle_palette":true` in the replay config and use
+`--fps 50 --fixed-lighting --clear-tile-size 11 --clear-tiles-per-frame 32`
+for the movie. Palette shuffling uses a separate deterministic stream
+and is not a claim about the original palette choice. The calibration
+stills supported lit over flat rendering; the held-out review still has
+to judge the whole cycle. Keep this config fixed while reviewing
+`single-finish-holdout-01`.
+
+The frozen candidate reproduced both event streams byte for byte. Relative
+to the baseline, only replay RGB values changed, and both seeds opened
+their second scene with a different color. Decoding all four movies at
+selected checkpoints verified visible buildup, progressive removal, two
+black frames, and new growth. The integrated suite passed 917 tests and
+the smoke render passed. The public shader and PaperToy are unchanged.
+
+The held-out stock recording delivered all 5,700 samples without repeated
+timestamps or gaps over 25 ms. After startup it never sampled all black.
+Four reset valleys were visible; three gaps between them were about
+16.7–24.2 seconds, with a longer first buildup. Peak coverage across those
+four completed scenes was about 31–52%; the four finished candidate scenes
+at 640×480 were about 40–51%. The candidate's first growth-to-restart
+cycles at that size were about 19.6 and 21.8 seconds.
+
+A private contact sheet showed rounded tubes and directional highlights
+in both, along with recognizable buildup, tile removal, and differently
+colored restarts. The exact palette, camera view, and tile pattern did
+not match. The candidate's fixed-rate links and explicit black frames
+are approximations, not timing recovered from Wine. This review used
+decoded times and visual checkpoints; an uninterrupted normal-speed
+viewing comparison has not been signed off.
+
+## Wave 2: Integrate and qualify Single
+
+1. Freeze the candidate options before the held-out review. Compare at least
+   two full generated seeds with held-out Wine scenes. Render at the
+   reference 640×480 and one wider size. Check visible growth, continuity
+   through occlusion, start caps, completed routes staying visible, clear
+   reaching black, and the next layout differing from the previous one.
+2. Run `make smoke` and `make test` with the existing validator. Exercise
+   interrupted or failed encoding and existing-output refusal. If this
+   wave changes an observer, also run `make observers` with its pinned
+   inputs and qualify it on a synthetic fixture before trusting private
+   captures.
+3. Record which appearance or behavior claims held up and which remain
+   provisional. A repeatable but visibly wrong reset, palette, or scene
+   buildup is still a candidate problem. One-level RGB differences and an
+   unknown original random-number generator are not blockers.
+4. Leave a clean-checkout command path for generating and watching a
+   candidate without any original files. Stop at a local handoff with
+   tests, demo, and known limits; don't replace the public shader.
+
+## Multiple decision gate
+
+Only count growth on two separately identifiable tips in one uninterrupted
+250 ms window, with four ordered interleaved extensions. The matched stock capture
+could not establish it. The follow-up must first identify the presented
+context and drawable, and qualify completion at the right write or swap.
+Pair that display-buffer read with an X11 root sample before another
+write, using Single as a positive control. A nonblack unswapped back
+buffer is not evidence of presentation. Budget one diagnostic attempt;
+if the completion check or control fails, mark it inconclusive.
+
+The existing Multiple trace reports thousands of context changes and flushes
+but no swap record under its enabled trace channels. Do not infer “no swaps”
+from that trace. The diagnostic needs to log the active context and drawable,
+check whether rendering targets front or back, and distinguish completion
+after a front-buffer write from completion after a successful swap.
+
+If the diagnostic yields usable visible growth, use it to define a separate
+Multiple implementation and verify it against another usable observation.
+If it still cannot qualify the display or support a growth claim, report
+the limit, leave Multiple unimplemented rather than guessing, and finish
+the Single handoff.

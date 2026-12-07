@@ -12,6 +12,7 @@ Windows 95 OSR2 is the target, **not a verified match yet**.
 
 ## Try it in PaperToy
 
+Install the Desktop app from [bigFin’s PaperToy fork](https://github.com/bigFin/papertoy#install).
 Put [`proto/pipes-shared.glsl`](proto/pipes-shared.glsl) in a folder watched by
 PaperToy, then select it in the Library. It is a single `mainImage` shader using
 `iTime` and `iResolution`. It does not require a feedback buffer, textures, or audio.
@@ -46,14 +47,50 @@ python3 render_frame.py --helper /path/to/papertoy/libexec/validate-glsl --freez
 This writes raw RGBA8 and a lossless PPM image to `out/frames/`. Add `--sheet`
 instead of `--freeze 0 60` for five checkpoints per scene.
 
+For an exact check of two aligned RGB8 frames of the same size:
+
+```sh
+python3 compare_frame.py reference.ppm candidate.ppm
+```
+
+It reports differing pixels, differing RGB bytes, and the first mismatch.
+It does not resize images, align frames, or apply a tolerance.
+
 ## What counts as a match?
 
-The next milestone is a lossless capture of one full cycle from a verified
-Windows 95 OSR2 installation. Record the OS and screensaver versions, settings,
-resolution, graphics renderer, and capture timestamps. Start from black and
-keep recording through the first clear and restart. Compare growth, joint shape,
-camera, lighting and reset before comparing individual RGB pixels. Different
-routes or renderers can produce different pixels even at the same timestamp.
+The [OSR2 reference notes](docs/osr2-reference.md) separate what we measured
+under Wine from what remains unverified. The
+[local capture guide](docs/screensaver-capture.md) shows how to repeat the
+lossless Wine recordings.
+The [fidelity plan](docs/fidelity-plan.md) tracks the independent replay,
+held-out comparisons, and remaining replay and generation work. The
+verified original saver under Wine is the working reference, and
+byte-exact comparisons help diagnose differences.
+
+Use the [development loop](docs/dev-loop.md) for fast scoped tests and a
+small rendered smoke check that does not require Wine.
+
+## Watch the independent Single-mode candidate
+
+This developer preview generates new routes from a seed. It is separate
+from the GLSL prototype above and needs no original saver files. Run from
+the checkout with Python 3, Mesa software OpenGL/EGL, and FFmpeg with FFV1:
+
+```sh
+mkdir -p out
+run=$(mktemp -d out/pipes-single.XXXXXX)
+printf '%s\n' '{"seed":20261206,"scenes":2,"shuffle_palette":true}' > "$run/config.json"
+python3 -m fidelity.generated_replay "$run/config.json" "$run/replay.json"
+python3 render_seeded_preview.py "$run/replay.json" "$run/preview.mkv" \
+  --fps 50 --fixed-lighting --clear-tile-size 11 --clear-tiles-per-frame 32
+```
+
+Open `preview.mkv` in a Matroska/FFV1 player. The [finish plan](docs/finish-plan.md)
+records what matched the Wine reference and what remains approximate.
+This candidate does not implement Multiple mode.
+Compare growth, joint shape, camera, lighting and reset before comparing RGB
+pixels. Different routes or renderers can produce different pixels even at the
+same timestamp.
 
 No original Microsoft binary, source, texture, or capture is included. This
 project is not affiliated with Microsoft. The original code in this repository
