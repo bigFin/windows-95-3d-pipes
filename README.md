@@ -106,13 +106,29 @@ add `"mode":"multiple"` to the JSON and use a fresh output directory.
 Two tips take turns growing on a shared lattice, and finished pipes
 stay visible until the scene clears. The original trace supports
 interleaved growth; it does not establish the original's tip count
-or schedule. This option only affects the standalone preview, not
-the PaperToy shader.
+or schedule. This option does not change the original PaperToy shader.
 Run `python3 -m tools.dev_smoke --mode multiple` for a quick rendered check.
 
 Compare growth, joint shape, camera, lighting and reset before comparing RGB
 pixels. Different routes or renderers can produce different pixels even at the
 same timestamp.
+
+## Generate a new seeded PaperToy shader
+
+Use the standalone generator's routes in a new `.glsl` file:
+
+```sh
+python3 -m tools.export_pipes_shader out/Pipes-Seeded-Single.glsl
+python3 -m tools.export_pipes_shader out/Pipes-Seeded-Multiple.glsl --mode multiple
+```
+
+Paste either file into the PaperToy Library or copy it to a watched
+shader folder. It plays without Python, a movie, or textures. Each file
+contains one baked scene that grows, dissolves to black, and loops.
+Change `--seed` and choose a new output filename for a different layout.
+The original three-scene shader above is unchanged. The new shader
+uses the standalone camera and growth order, with its own lighting and
+tile dissolve; Multiple is an approximation, not a verified OSR2 match.
 
 No original Microsoft binary, source, texture, or capture is included. This
 project is not affiliated with Microsoft. The original code in this repository
