@@ -91,8 +91,24 @@ version went from 1.356 to 1.344 neighbor probes per cell: less than
 1% fewer. It could batch some occupancy writes and submit fewer straight
 pieces before culling, but some layouts were substantially sparser.
 That was a CPU model, not a shader timing. We kept the current walk.
-If we revisit the geometry savings, we'll try merging straight pieces
-from the existing walk first rather than changing the routes.
+We tested the geometry savings separately, without changing the routes.
+
+### Fewer intersections did not mean a faster frame
+
+We merged adjacent straight pieces without swallowing elbows or the
+growing tip. An interval check confirmed the same spans across 1,302
+growth cutoffs, and 72 synthetic GLSL ray cases passed. The merge
+saved some intersection calls but added work to track and flush
+spans. It was 12–18% slower on the RTX 3090 and 4–8% slower on
+llvmpipe, depending on where we applied it. The CPU captures matched;
+nine pixels in two GPU captures differed by one channel level.
+
+Precomputing a per-ray cell mask kept the sampled pixels byte-identical.
+It was effectively flat on llvmpipe and 6% slower on the RTX 3090.
+The mask skipped geometry checks, not the occupancy walk, and setting
+it up and looking it up did not pay off. Both results support leaving
+the main shader alone and looking for ways to avoid replaying the whole
+route per pixel rather than adding another layer of culling.
 
 ## What we'd do again
 
