@@ -421,6 +421,25 @@ shared-memory upload, same-connection fence reply, and exact root
 marker. That qualifies the baseline for the passive server patch;
 it does not establish equivalence under all workloads.
 
+The passive server patch then bracketed both stock Wine synthetic
+swaps. The direct path requested a padded 320×256 upload to a
+screen-backed window; the offscreen path uploaded to private backing
+and copied 320×240 into the screen-backed parent. The ending root
+images matched the whole expected 640×480 image, including black
+outside the client crop. X11 request traces agreed with the server's
+operation IDs and sequences. A separate 4,200-request test forced
+overflow of the 4,096-record buffer and returned a sticky overflow
+flag; that trace is not scorable.
+
+Neither swap interval qualifies as complete coverage. Both had
+unclassified requests before the independent read, and the root
+`GetImage` request itself stays unknown because its Composite
+validation may repaint. Work outside request dispatch is unproven.
+Before another original launch, compare a bounded in-server
+screen-pixmap snapshot taken *before* `GetImage` validation with the
+normal root read. Include a control where validation changes the
+pixels, and do not accept unexplained writes or buffer overflow.
+
 If the diagnostic yields usable visible growth, use it to define a separate
 Multiple implementation and verify it against another usable observation.
 If it still cannot qualify the display or support a growth claim, report
