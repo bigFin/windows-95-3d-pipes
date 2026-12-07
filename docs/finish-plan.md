@@ -32,13 +32,15 @@ handoff done does not make two-mode fidelity 100%.
   seeds and the held-out Wine run uninterrupted at 1×. Record pass, fail with one
   concrete blocker, or not observed. If a blocker requires tuning against
   the holdout, replace it with a new whole launch for final acceptance.
-- [ ] **Separate — Multiple presentation qualification.** Qualify bounded
-  front readback, drawable identity, and root pairing on the synthetic
-  controls, then on Single. Do not spend the Multiple run if those fail.
-- [ ] **Conditional — Multiple behavior.** Run one bounded diagnostic.
-  If it yields evidence of interleaved extensions, specify the supported
-  behavior before delegating code and reserve independent validation.
-  Otherwise record the result as inconclusive and stop this lane.
+- [ ] **Stopped at a control — Multiple presentation qualification.** The
+  physical GLX reader passed the synthetic single-buffer controls but
+  failed the double-buffer swap check. No original Single or Multiple run
+  used this driver. Do not repeat the same probe or spend the Multiple run.
+- [ ] **Conditional — Multiple behavior.** Resume only if a different,
+  verified completion boundary can pass both synthetic controls and the
+  Single positive control. Then allow one bounded Multiple run. If it
+  shows interleaved extensions, specify the behavior before delegating
+  code and reserve independent validation.
 
 This round of parallel work is deliberately small: the coding slice owns a
 state-preserving front RGB reader and its mock-GL checks. An advisor checked
@@ -271,6 +273,19 @@ read's full-image hash stayed black both before and after that swap.
 This was the app-facing WGL read path, not a confirmed physical GLX
 front read at the driver boundary. Test the latter before claiming a
 completion-qualified probe. Do not run Multiple on this result.
+
+The follow-up mounted a separately built, hash-verified Wine 11.0
+`winex11.so` only in the private fixture. The hook checked the current
+GLX draw and read drawable and sampled physical `GL_FRONT`. Two
+single-buffer binds retained colored fronts while X11 read black;
+the separate clear and both mark checkpoints matched X11. The
+double-buffer back-only write kept X11 unchanged. At the post-swap hook,
+the driver still read an all-black front, while the later X11 sample
+showed the correct blue field and white marker. That boundary does not
+qualify as a presentation witness. The result does not prove where or
+when the image became visible, or establish any original saver behavior.
+The Multiple lane stopped at this control; the original saver was not
+launched with the probe.
 
 If the diagnostic yields usable visible growth, use it to define a separate
 Multiple implementation and verify it against another usable observation.

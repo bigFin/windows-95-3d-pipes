@@ -272,6 +272,11 @@ ordered extensions. Another stock retry is not the priority; compare the
 saver's completed display buffer with X11 on the same run, without assuming
 the Single-mode flush boundary applies to Multiple.
 
+The follow-up [stopped at synthetic qualification](finish-plan.md#multiple-decision-gate):
+even the raw physical GLX front read disagreed with X11 at the tested
+post-swap boundary. No original Multiple capture was made with that probe,
+and the existing footage still cannot establish tip concurrency.
+
 ### First exact component: the Single clear
 
 `glx-single-trace-01` paired a lossless 640×480 capture with a Wine OpenGL call
