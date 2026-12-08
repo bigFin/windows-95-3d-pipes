@@ -80,6 +80,40 @@ class ProceduralShaderTest(unittest.TestCase):
     def test_polished_weave_cycle(self):
         self.check_cycle("experiments/pipes-weave-polished.glsl")
 
+    def test_solid_weave_cycle(self):
+        self.check_cycle("experiments/pipes-weave-solid.glsl")
+
+    def test_solid_tip_occludes_and_then_reveals_rear_pipe(self):
+        fixture = """
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+    vec2 offset = (floor(fragCoord) - floor(iResolution.xy * 0.5)) / iResolution.y;
+    vec3 eye = vec3(iTime == 2.0 ? 7.0 : 0.0, 0.0, 8.0);
+    vec3 forward = normalize(vec3(0.0, 0.0, -5.0) - eye);
+    vec3 right = normalize(cross(forward, vec3(0.0, 1.0, 0.0)));
+    vec3 ray = forward + offset.x * right + offset.y * cross(right, forward);
+    vec3 inverseRay = mix(vec3(1.0), vec3(-1.0), lessThan(ray, vec3(0.0)))
+                    / max(abs(ray), vec3(0.0000001));
+    float best = 100.0;
+    vec3 normal = vec3(0.0);
+    fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+    if (pipesShape(eye, ray, inverseRay, vec3(0.0, 0.0, -5.0), 0, 0, best, normal))
+        fragColor.g = 1.0;
+    if (iTime >= 1.0 && pipesShape(eye, ray, inverseRay, vec3(0.0), 4, -1, best, normal))
+        fragColor.rgb = vec3(1.0, 0.0, 0.0);
+}
+"""
+        start = 4 * ((render_frame.H // 2) * render_frame.W + render_frame.W // 2)
+        green, red = b"\x00\xff\x00\xff", b"\xff\x00\x00\xff"
+        directory = Path(__file__).parent / "experiments"
+        for mode, expected in (("polished", (green, green, green)),
+                               ("solid", (green, red, green))):
+            with self.subTest(mode=mode):
+                source = (directory / f"pipes-weave-{mode}.glsl").read_text()
+                scene = source.split("void mainImage(", 1)[0] + fixture
+                actual = tuple(render_frame.render(self.helper, scene, time)[start:start + 4]
+                               for time in (0.0, 1.0, 2.0))
+                self.assertEqual(actual, expected)
+
     def test_modern_weave_cycle(self):
         self.check_cycle("experiments/pipes-weave-finishes.glsl")
 

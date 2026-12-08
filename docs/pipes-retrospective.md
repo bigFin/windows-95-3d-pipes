@@ -421,6 +421,35 @@ and 7.58–7.82 ms for refractive glass. Its slowest checkpoint p95 was
 8.66 ms, before desktop presentation overhead. We kept only the
 [refractive shader](../experiments/pipes-weave-glass.glsl) as an option.
 
+#### Closing the visible pipe tips
+
+The studio weave exposed a geometry bug: the last cell of a growing or
+finished pipe drew the cylindrical wall but no end surface. Viewed down
+the axis, the old shader could show a pipe behind it through an opening
+that should have been closed. The [4K comparison](weave-closed-tips.png)
+shows the same tips with and without caps.
+
+The [solid weave](../experiments/pipes-weave-solid.glsl) adds the same
+round cap at the final end that the polished weave already used at the
+start. It leaves interior joins open, so there are no new caps between
+cells. A two-pipe fixture renders the rear pipe alone, then the front
+cap hiding it, then the rear pipe visible again from the shifted view.
+The old shader shows the rear pipe in all three frames.
+
+To separate shape from culling, we compared the studio shader against
+a control that visits all 512 cells for each unmasked ray. We then ran
+the same comparison on the solid shader. Both versions matched their
+control's growth tick and RGBA at all 749,325 sampled pixels across
+45 frames each on llvmpipe. These checks covered three scenes and
+landscape, portrait, and ultrawide views. An intentionally undersized
+bound failed the comparison. The control shares the shape code, so
+agreement cannot excuse a missing end surface.
+
+At 4K on the RTX 3090, the polished and solid weaves both averaged
+about 6.2–6.3 ms in two offscreen passes. We kept the palette, lighting,
+route layout, and growth clock fixed. The existing materials are
+unchanged while we establish the solid weave as the base.
+
 ## What we'd do again
 
 - **Keep the slow, readable reference.** It makes a faster result testable.

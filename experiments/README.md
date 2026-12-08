@@ -35,6 +35,9 @@ PaperToy. Change `PIPES_FINISH` at the top to pick one look:
 | `2` | Brushed metal with grain that fades when it becomes too fine to resolve | 6.43 ms |
 | `0` | Original polished-weave lighting | 6.16 ms |
 
+These finishes still use the older open-tip geometry. For the corrected
+geometry without a material experiment, use the [solid weave](pipes-weave-solid.glsl).
+
 Times are averages of four checkpoint medians in the reverse-order
 offscreen pass. The layouts, timing, and black background are the
 same in all three. No texture or feedback is required. See the
@@ -62,7 +65,8 @@ Save or paste the [raw glass shader](https://raw.githubusercontent.com/bigFin/wi
 It keeps the studio weave's growth and layout, but pipe crossings can
 show a bent image of another pipe behind the glass. There is no
 backdrop texture, extra render pass, or PaperToy change. Leave a
-newline after the final `}` when pasting.
+newline after the final `}` when pasting. This experiment still uses the
+older open-tip geometry.
 
 [Compare enamel and two glass prototypes](../docs/weave-glass.png) or
 [inspect the bent rays at a crossing](../docs/weave-glass-transmission.png).
@@ -88,8 +92,15 @@ for the route and visual comparisons.
 
 ## Procedural weave
 
-For large displays, try [`pipes-weave-polished.glsl`](pipes-weave-polished.glsl).
-It keeps the same layouts, colors, and timing but uses finer elbow
+For basic solid pipes, start with the
+[solid weave](https://raw.githubusercontent.com/bigFin/windows-95-3d-pipes/main/experiments/pipes-weave-solid.glsl).
+It keeps the polished weave's layout, smoother elbows, and lighting, and
+closes the growing and finished tips. See the
+[4K before and after](../docs/weave-closed-tips.png). Leave a newline
+after the last `}` when you paste it.
+
+The earlier [`pipes-weave-polished.glsl`](pipes-weave-polished.glsl)
+keeps the same layouts, colors, and timing but uses finer elbow
 outlines and smooths the stepped highlights. In two 4K runs on the
 RTX 3090, both versions averaged about 6.2 ms per frame across the
 timed checkpoints. The original weave remains available below.

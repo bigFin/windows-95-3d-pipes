@@ -26,9 +26,8 @@ for Multiple mode or for a lighter shader with denser, precomputed layouts.
 The [block-routing experiment](experiments/README.md) also generates fresh
 layouts and renders faster, but makes more short bends than the main shader.
 For a different, faster-growing look, try the optional
-[procedural weave](experiments/pipes-weave.glsl), or its
-[polished version](experiments/pipes-weave-polished.glsl) for smoother
-bends on a large display.
+[solid weave](experiments/pipes-weave-solid.glsl). It rounds the bends
+and closes the pipe tips, without the studio or glass finish.
 For studio highlights or brushed metal, try the optional
 [modern finishes](experiments/pipes-weave-finishes.glsl).
 For transparent pipes that bend the view of other pipes, try the
