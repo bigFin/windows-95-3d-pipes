@@ -74,6 +74,15 @@ class ProceduralShaderTest(unittest.TestCase):
     def test_modern_weave_cycle(self):
         self.check_cycle("experiments/pipes-weave-finishes.glsl")
 
+    def test_standalone_studio_matches_combined_shader(self):
+        directory = Path(__file__).parent / "experiments"
+        standalone = (directory / "pipes-weave-studio.glsl").read_text()
+        combined = (directory / "pipes-weave-finishes.glsl").read_text()
+        for time in (3.05, 11.99, 12.7, 13.75, 14.0625):
+            with self.subTest(time=time):
+                self.assertTrue(render_frame.render(self.helper, standalone, time)
+                                == render_frame.render(self.helper, combined, time))
+
     def test_modern_finishes_keep_geometry_and_legacy_lighting(self):
         parent = Path(__file__).parent / "experiments"
         original = (parent / "pipes-weave-polished.glsl").read_text()

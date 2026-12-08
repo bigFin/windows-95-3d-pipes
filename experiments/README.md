@@ -44,6 +44,14 @@ for the techniques we tried and why contact shadows stayed a prototype.
 [Compare all four trial renders](../docs/weave-finishes.png) or inspect
 [the brushed finish at native 4K pixel size](../docs/weave-brushed-detail.png).
 
+If PaperToy rejects the combined file, try the
+[plain-text studio-only shader](https://raw.githubusercontent.com/bigFin/windows-95-3d-pipes/main/experiments/pipes-weave-studio.glsl).
+It has the same studio finish without conditional shader code. Open the
+raw link and copy all the text, or save it as a `.glsl` file. Do not
+include Markdown fences or add a `#version` line; PaperToy supplies the
+GLSL preamble. If it still fails, copy the first compiler diagnostic,
+including the editor line if shown.
+
 ## Compact blocked-tip walk
 
 Paste [`pipes-dense.glsl`](pipes-dense.glsl) into the PaperToy Library
