@@ -328,6 +328,24 @@ at 640×480 put both around 15 ms on four-thread llvmpipe, with the
 ordering flipping between passes. This is a visual upgrade, not a
 speed claim or a change to the default.
 
+#### Adding depth cues without lighting the background
+
+We tried a cool edge light on the polished weave, first as a narrow
+highlight and then as a broader lift on the shadow side. All sampled
+foreground masks and the black clear matched the stock lighting.
+The narrow version cost no repeatable time at 4K on the RTX 3090.
+The difference showed up in close-ups, but it did not make crossings
+noticeably easier to read in whole scenes, so we kept the existing light.
+
+Distance-based shading was more useful. Darkening the farthest pipes
+by up to 25% made it easier to see which pipes were in front. A 42%
+cut made the back of the scene look too dim. Both kept the same
+foreground mask and black clear in the sampled frames. The stock
+and gentler versions both averaged about 6.1 ms at 4K on the RTX
+3090. We documented the gentler
+[one-line option](../experiments/README.md#optional-depth-shading)
+rather than adding another standalone shader for a lighting preference.
+
 ## What we'd do again
 
 - **Keep the slow, readable reference.** It makes a faster result testable.

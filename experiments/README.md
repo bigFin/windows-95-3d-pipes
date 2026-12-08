@@ -89,6 +89,19 @@ from its center and half-width instead of both endpoints. The sampled
 pixels matched, but the gain was only 2.7% on the CPU and 1% on the
 GPU at the benchmark sizes. We kept the existing calculation.
 
+### Optional depth shading
+
+To give crossings more depth, paste the polished weave into PaperToy.
+Inside the last `if (best < 100.0)` block, add this line just after
+the `fragColor.rgb = clamp(...)` assignment:
+
+```glsl
+fragColor.rgb *= 1.0 - 0.25 * smoothstep(24.0, 57.0, best);
+```
+
+This dims the far pipes without changing the near ones or lifting the
+black background. Delete the line to restore the original lighting.
+
 ## Coarse block routing
 
 [`pipes-blocks.glsl`](pipes-blocks.glsl) is a standalone PaperToy shader.
