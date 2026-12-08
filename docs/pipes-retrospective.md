@@ -237,6 +237,16 @@ error worse. We kept the original timing. Early coverage varies
 enough by layout that a uniform slowdown helps some scenes and hurts
 others.
 
+#### Skipping direction lookup for unrevealed cells
+
+The weave can calculate a cell's growth tick before decoding the
+directions of its neighbors. Rejecting future cells at that point
+left all four benchmark frames byte-identical on both renderers.
+It saved 7% at the early checkpoint on the RTX 3090, but only 1.8%
+across the four checkpoints and 1.3% on llvmpipe. We left the shader
+unchanged: the denser scenes, where the work matters most, were
+essentially unchanged on the GPU.
+
 ## What we'd do again
 
 - **Keep the slow, readable reference.** It makes a faster result testable.
