@@ -24,6 +24,26 @@ and restart.
 In three fully grown 32:9 frames, the median horizontal span of the
 pipes was about 32% for the default and weave, and 24% for compact.
 
+## Modern weave finishes
+
+Paste [`pipes-weave-finishes.glsl`](pipes-weave-finishes.glsl) into
+PaperToy. Change `PIPES_FINISH` at the top to pick one look:
+
+| Setting | Look | 4K render time, RTX 3090 |
+| --- | --- | ---: |
+| `1` (default) | Glossy enamel with warm and cool studio reflections | 6.26 ms |
+| `2` | Brushed metal with grain that fades when it becomes too fine to resolve | 6.43 ms |
+| `0` | Original polished-weave lighting | 6.16 ms |
+
+Times are averages of four checkpoint medians in the reverse-order
+offscreen pass. The layouts, timing, and black background are the
+same in all three. No texture or feedback is required. See the
+[research notes](../docs/pipes-retrospective.md#modern-materials-without-extra-render-passes)
+for the techniques we tried and why contact shadows stayed a prototype.
+
+[Compare all four trial renders](../docs/weave-finishes.png) or inspect
+[the brushed finish at native 4K pixel size](../docs/weave-brushed-detail.png).
+
 ## Compact blocked-tip walk
 
 Paste [`pipes-dense.glsl`](pipes-dense.glsl) into the PaperToy Library

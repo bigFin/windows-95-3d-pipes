@@ -36,7 +36,7 @@ class ProceduralShaderTest(unittest.TestCase):
                 self.fail(f"{shader} at {time:g}s: {error}\n"
                           f"{error.stderr.decode(errors='replace')}")
 
-        # Both shaders grow for 12 s, dissolve for 1.4 s, and start a new
+        # These shaders grow for 12 s, dissolve for 1.4 s, and start a new
         # layout at 14 s. Sample within the early, dissolve, and black phases,
         # and at the start of dissolution to see each completed layout intact.
         early = lit_pixels(at(2.0))
@@ -70,6 +70,25 @@ class ProceduralShaderTest(unittest.TestCase):
 
     def test_polished_weave_cycle(self):
         self.check_cycle("experiments/pipes-weave-polished.glsl")
+
+    def test_modern_weave_cycle(self):
+        self.check_cycle("experiments/pipes-weave-finishes.glsl")
+
+    def test_modern_finishes_keep_geometry_and_legacy_lighting(self):
+        parent = Path(__file__).parent / "experiments"
+        original = (parent / "pipes-weave-polished.glsl").read_text()
+        modern = (parent / "pipes-weave-finishes.glsl").read_text()
+        setting = "#define PIPES_FINISH 1"
+        self.assertEqual(modern.count(setting), 1)
+        reference = render_frame.render(self.helper, original, 11.99)
+        legacy = render_frame.render(self.helper, modern.replace(setting, "#define PIPES_FINISH 0"), 11.99)
+        self.assertTrue(reference == legacy, "setting 0 must restore the original lighting")
+        for mode in (1, 2):
+            with self.subTest(mode=mode):
+                source = modern.replace(setting, f"#define PIPES_FINISH {mode}")
+                frame = render_frame.render(self.helper, source, 11.99)
+                self.assertEqual(lit_pixels(frame), lit_pixels(reference))
+                self.assertTrue(frame != reference, "finish did not change shading")
 
     def test_dense_cycle(self):
         self.check_cycle("experiments/pipes-dense.glsl")

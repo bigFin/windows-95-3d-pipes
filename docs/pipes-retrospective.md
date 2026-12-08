@@ -346,6 +346,49 @@ and gentler versions both averaged about 6.1 ms at 4K on the RTX
 [one-line option](../experiments/README.md#optional-depth-shading)
 rather than adding another standalone shader for a lighting preference.
 
+#### Modern materials without extra render passes
+
+We held the polished weave's layout, camera, and growth clock fixed and
+tried three ways to shade the same pipes:
+
+- **Studio reflections.** A warm softbox and a cooler strip are evaluated
+  directly in the reflected direction. The view angle changes reflectivity
+  using the Fresnel approximation described in
+  [Filament](https://google.github.io/filament/Filament.md.html).
+  These are shaped highlight lobes, not reflections of other pipes or the
+  fitted polygon-light integral in
+  [Heitz et al. (2016)](https://eheitzresearch.wordpress.com/415-2/).
+- **Brushed metal.** Grain lives on the surface in world space, not on the
+  screen. A tangent-plane estimate of the screen pixel's footprint fades
+  grain that would be too fine to sample. Its unresolved variation broadens
+  the highlight instead. This borrows the filtering principle from
+  [PBRT (2023)](https://pbr-book.org/4ed/Textures_and_Materials/Texture_Sampling_and_Antialiasing)
+  and [Tokuyoshi and Kaplanyan (2021)](https://jcgt.org/published/0010/02/02/);
+  it is not their normal-distribution filter.
+- **Contact shadows.** A short probe toward the key light checks at most
+  four cells for already-grown blockers. Like
+  [Bend Studio's contact shadows (SIGGRAPH 2023)](https://www.bendstudio.com/blog/inside-bend-screen-space-shadows),
+  it looks only for nearby occlusion. Unlike their method, it has no depth
+  buffer to sample: it queries the weave's geometry and estimates a soft
+  shadow from the clearance to nearby tube segments.
+
+Studio reflections made the clearest difference at normal viewing size.
+The brushed finish showed subtle grain in native 4K crops; a synthetic
+front-facing surface test measured 3.59% RMS grain contrast at 2160p,
+1.22% at 1080p, and none at 540p. This checks the footprint filter, not
+temporal aliasing under arbitrary camera motion. Contact shadows were
+visible up close, but changed the brightness of few pixels in each
+sampled scene. They cost an additional 0.19–0.49 ms at 4K versus a separate
+paired baseline and remain a prototype.
+
+We kept the studio and brushed looks in
+[`pipes-weave-finishes.glsl`](../experiments/pipes-weave-finishes.glsl).
+The two passes on the RTX 3090 put the polished weave at 6.15–6.16 ms,
+studio at 6.26 ms, and brushed at 6.35–6.43 ms (average of four checkpoint
+medians, offscreen at 4K). The slowest checkpoint p95 across the two
+passes was 6.50 ms, 6.62 ms, and 6.89 ms, respectively. All three trials
+preserved the sampled foreground masks, black clear, and layout restart.
+
 ## What we'd do again
 
 - **Keep the slow, readable reference.** It makes a faster result testable.
