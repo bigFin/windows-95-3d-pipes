@@ -41,9 +41,11 @@ belong in the slow path below.
 `make smoke` uses synthetic scenes and the same offscreen renderer as the
 checkpoint tool. It does not start Wine or a capture. The repository tests
 can skip PaperToy-dependent checks unless `PAPERTOY_GLSL_HELPER` points to an
-already available validator. The observer tests may need `WINE110_TREE` for
-pinned-source checks and a working X11 toolchain and Xvfb for live sampler
-checks. Report skips instead of treating them as passes.
+already available validator. With that variable set, run
+`make check TESTS=test_procedural_shaders` to render the main and weave
+shaders through growth, dissolve, clear, and restart. The observer tests
+may need `WINE110_TREE` for pinned-source checks and a working X11 toolchain
+and Xvfb for live sampler checks. Report skips instead of treating them as passes.
 
 ## Parallel slices
 

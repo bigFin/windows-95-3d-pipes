@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Render the pasteable shaders with the optional PaperToy preview helper.
+
+Set PAPERTOY_GLSL_HELPER to a packaged validate-glsl executable, then run
+``make check TESTS=test_procedural_shaders``.
+"""
+
+import os
+from pathlib import Path
+import subprocess
+import unittest
+
+import render_frame
+
+
+def lit_pixels(rgba):
+    """Return the pixels with nonblack RGB, ignoring alpha."""
+    return {i // 4 for i in range(0, len(rgba), 4)
+            if rgba[i] or rgba[i + 1] or rgba[i + 2]}
+
+
+class ProceduralShaderTest(unittest.TestCase):
+    def setUp(self):
+        candidate = os.environ.get(render_frame.ENV_HELPER)
+        if not candidate or not Path(candidate).is_file():
+            self.skipTest("set PAPERTOY_GLSL_HELPER to a validate-glsl helper")
+        self.helper = Path(candidate)
+
+    def check_cycle(self, shader):
+        source = (Path(__file__).parent / shader).read_text()
+
+        def at(time):
+            try:
+                return render_frame.render(self.helper, source, time)
+            except subprocess.CalledProcessError as error:
+                self.fail(f"{shader} at {time:g}s: {error}\n"
+                          f"{error.stderr.decode(errors='replace')}")
+
+        # Both shaders grow for 12 s, dissolve for 1.4 s, and start a new
+        # layout at 14 s. Sample within the early, dissolve, and black phases,
+        # and at the start of dissolution to see each completed layout intact.
+        early = lit_pixels(at(2.0))
+        full = lit_pixels(at(12.0))
+        self.assertTrue(early, "early growth is blank")
+        self.assertGreater(len(full), 2 * len(early),
+                           "completed growth should cover much more of the frame")
+        min_completed = render_frame.W * render_frame.H // 20
+        self.assertGreater(len(full), min_completed, "completed layout is too sparse")
+
+        partial = lit_pixels(at(12.7))
+        # At the midpoint, roughly half the lit pixels survive the tile mask.
+        self.assertGreater(len(partial), len(full) / 4, "dissolve cleared too much")
+        self.assertLess(len(partial), 3 * len(full) / 4, "dissolve cleared too little")
+        self.assertEqual(len(partial - full), 0, "dissolve added lit pixels")
+        self.assertEqual(len(lit_pixels(at(13.7))), 0, "clear phase is not black")
+
+        next_frame = at(26.0)
+        next_full = lit_pixels(next_frame)
+        self.assertGreater(len(next_full), min_completed, "next layout did not grow back")
+        # Compare silhouettes, not colors: a palette change is not a new layout.
+        self.assertGreater(len(full ^ next_full), len(full | next_full) / 5,
+                           "next completed layout should have a different silhouette")
+        self.assertTrue(at(26.0) == next_frame, "same time rendered different RGBA pixels")
+
+    def test_main_procedural_cycle(self):
+        self.check_cycle("proto/pipes-procedural.glsl")
+
+    def test_weave_cycle(self):
+        self.check_cycle("experiments/pipes-weave.glsl")
