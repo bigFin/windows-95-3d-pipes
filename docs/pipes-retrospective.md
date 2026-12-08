@@ -293,6 +293,21 @@ other 761 unchanged. That does not fix every early ending: six scenes
 still hit the eight-pipe limit before using their cell budget, and
 the cell budget cut off a tip with a legal move in 705 scenes.
 
+PaperToy shader traces matched the model, including a failed start
+where the fallback took the scene from 183 to 193 cells. At 4:3 the denser
+walk gives the first pipe time to establish its shape, then adds
+shorter pipes in other colors. The smaller grid keeps the result
+away from the edges. In four held-out visual comparisons, the
+finished scenes used a median 69% as many foreground pixels as the
+default. Both versions still grew, dissolved to black, and restarted.
+
+In a reversed-order confirmation run, the compact walk averaged
+62.7 vs. 113.7 ms at 640×480 on llvmpipe and 5.26 vs. 6.55 ms at
+1080p on the RTX 3090. The smaller on-screen bounds are part of
+the gain, and the two shaders render different layouts. We kept
+the [compact walk](../experiments/pipes-dense.glsl) as an experiment,
+not as a replacement for the default.
+
 ## What we'd do again
 
 - **Keep the slow, readable reference.** It makes a faster result testable.

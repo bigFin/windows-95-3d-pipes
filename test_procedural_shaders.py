@@ -67,3 +67,6 @@ class ProceduralShaderTest(unittest.TestCase):
 
     def test_weave_cycle(self):
         self.check_cycle("experiments/pipes-weave.glsl")
+
+    def test_dense_cycle(self):
+        self.check_cycle("experiments/pipes-dense.glsl")

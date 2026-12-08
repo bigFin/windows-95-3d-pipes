@@ -27,6 +27,8 @@ The [block-routing experiment](experiments/README.md) also generates fresh
 layouts and renders faster, but makes more short bends than the main shader.
 For a different, faster-growing look, try the optional
 [procedural weave](experiments/pipes-weave.glsl).
+For a compact layout where pipes keep going until blocked or the scene
+ends, try the optional [blocked-tip walk](experiments/pipes-dense.glsl).
 The [project retrospective](docs/pipes-retrospective.md) records how we got
 from the OSR2 reference to that tradeoff.
 

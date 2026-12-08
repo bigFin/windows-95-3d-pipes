@@ -1,5 +1,21 @@
 # Pipes shader experiments
 
+## Compact blocked-tip walk
+
+Paste [`pipes-dense.glsl`](pipes-dense.glsl) into the PaperToy Library
+for a more compact Single-mode layout. Each pipe grows until blocked
+or until the scene runs out of growth ticks. The smaller grid lets
+several pipes start without putting a fixed length limit on each one.
+The first pipe usually does most of the early growth, and the scene
+sits closer to the center instead of spreading to the edges.
+
+The compact walk rendered in **62.7 ms** at 640×480 on four-thread
+llvmpipe and **5.26 ms** at 1080p on the RTX 3090 in the confirmation
+run. The default took 113.7 ms and 6.55 ms, respectively, drawing
+different layouts across a larger area. The weave below is still the
+faster option. See the [retrospective](../docs/pipes-retrospective.md#giving-uncapped-pipes-less-space-to-wander)
+for the route and visual comparisons.
+
 ## Procedural weave
 
 Paste [`pipes-weave.glsl`](pipes-weave.glsl) into the PaperToy Library,
