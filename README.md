@@ -25,6 +25,8 @@ approximation of the Windows 95 saver. Use the [baked export](#generate-a-baked-
 for Multiple mode or for a lighter shader with denser, precomputed layouts.
 The [block-routing experiment](experiments/README.md) also generates fresh
 layouts and renders faster, but makes more short bends than the main shader.
+For a different, faster-growing look, try the optional
+[procedural weave](experiments/pipes-weave.glsl).
 The [project retrospective](docs/pipes-retrospective.md) records how we got
 from the OSR2 reference to that tradeoff.
 

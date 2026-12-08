@@ -1,4 +1,26 @@
-# Stateless block-routing experiment
+# Pipes shader experiments
+
+## Procedural weave
+
+Paste [`pipes-weave.glsl`](pipes-weave.glsl) into the PaperToy Library,
+or put it in a watched shader folder. It uses two interleaved networks.
+At each clear it generates a
+small set of chamber and growth descriptors from the seed. Each ray
+then checks only nearby cells and uses their coordinates to look up
+when they grow. It stores shared chamber motifs, not full scenes.
+
+The weave is a different layout generator, not a faster replay of the
+main shader's pictures. It makes longer runs and tends to fill the
+screen earlier. The current walk remains the default.
+
+In offscreen confirmation runs, the weave averaged **17.55 ms** at
+640×480 on four-thread llvmpipe and **1.77 ms** at 1080p on an RTX 3090.
+The main shader averaged 119.47 ms and 6.61 ms in that same run, drawing
+different layouts. These are averages of four checkpoint medians, not
+desktop presentation times. See the [retrospective](../docs/pipes-retrospective.md#generating-the-weave-at-runtime)
+for the same-layout comparison and visual checks.
+
+## Coarse block routing
 
 [`pipes-blocks.glsl`](pipes-blocks.glsl) is a standalone PaperToy shader.
 It generates fresh layouts like the [main procedural shader](../proto/pipes-procedural.glsl),

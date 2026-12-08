@@ -197,6 +197,30 @@ comparison shows room for improvement, not how fast a fully procedural
 weave will run. The next test is to generate the small descriptors
 from the clear seed inside the shader and measure that cost too.
 
+#### Generating the weave at runtime
+
+The [weave shader](../experiments/pipes-weave.glsl) now generates its
+descriptors from the clear seed inside GLSL. There is no fixed scene
+catalog. We reconstructed 18 runtime scenes, including clears 256
+and 65,536: each had 193 unique cells, cardinally connected within
+their routes. All 16 consecutive layouts differed.
+
+We captured the descriptors from four generated scenes and compared
+the live generator against those *same* descriptors held fixed.
+The sampled preview and benchmark frames matched byte for byte.
+At 1080p on the RTX 3090, generating the descriptors increased the
+matched average from 1.16 to 1.77 ms. On four-thread llvmpipe at
+640×480 it increased from 16.32 to 17.66 ms. These comparisons include
+compiler effects, not just the instructions that build descriptors.
+
+In a confirmation pass against the main shader, the runtime weave
+averaged **17.55 ms vs. 119.47 ms** on CPU and **1.77 ms vs. 6.61 ms**
+on the GPU. Those comparisons used different layouts. Across 16 seeds,
+the runtime weave's median paired foreground coverage was 1.26×,
+1.38× and 1.15× the default at quarter growth, halfway and fully grown.
+The extra speed is useful, but the different buildup is why the weave
+is an option, not a replacement.
+
 ## What we'd do again
 
 - **Keep the slow, readable reference.** It makes a faster result testable.
