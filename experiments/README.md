@@ -20,6 +20,29 @@ different layouts. These are averages of four checkpoint medians, not
 desktop presentation times. See the [retrospective](../docs/pipes-retrospective.md#generating-the-weave-at-runtime)
 for the same-layout comparison and visual checks.
 
+### How it scales
+
+| Offscreen renderer | Resolution | Typical frame | Slowest checkpoint p95 |
+| --- | ---: | ---: | ---: |
+| Ryzen 5 5600X, four llvmpipe threads | 640×480 | 14.2 ms | 17.1 ms |
+| Ryzen 5 5600X, four llvmpipe threads | 1280×720 | 31.1 ms | 34.0 ms |
+| Ryzen 5 5600X, four llvmpipe threads | 1920×1080 | 69.4 ms | 76.2 ms |
+| RTX 3090 | 1920×1080 | 1.76 ms | 1.83 ms |
+| RTX 3090 | 2560×1440 | 2.98 ms | 3.11 ms |
+| RTX 3090 | 3840×2160 | 6.18 ms | 6.40 ms |
+
+Typical is the average of the warm medians at 3.05, 11.99 and
+39.99 seconds. The CPU test synchronized each draw and used 16 samples
+per checkpoint; the GPU test used timer queries and 32 samples.
+These are local offscreen results, not desktop frame rates. On this
+CPU, 720p is roughly a 30 fps rendering budget; 1080p is closer to
+14 fps before any app or compositor overhead.
+
+A separate experiment computed each layer's projected cell bounds
+from its center and half-width instead of both endpoints. The sampled
+pixels matched, but the gain was only 2.7% on the CPU and 1% on the
+GPU at the benchmark sizes. We kept the existing calculation.
+
 ## Coarse block routing
 
 [`pipes-blocks.glsl`](pipes-blocks.glsl) is a standalone PaperToy shader.
