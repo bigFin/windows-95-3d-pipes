@@ -221,6 +221,22 @@ the runtime weave's median paired foreground coverage was 1.26×,
 The extra speed is useful, but the different buildup is why the weave
 is an option, not a replacement.
 
+#### One pacing curve did not fit every scene
+
+We tried two smooth delays during growth. Both reached the same
+finished layout at 12 seconds and left the first growth frame,
+dissolve and black frames byte-identical in the checks.
+
+The stronger curve brought median halfway coverage from 53% above
+the main shader to 5% above it in the first eight seeds. On eight
+different seeds it overshot, taking halfway coverage from 5% above
+the main shader to 14% below. The gentler curve improved halfway
+coverage in a third group, but pushed quarter-growth coverage from
+13% below the main shader to 43% below and made the overall coverage
+error worse. We kept the original timing. Early coverage varies
+enough by layout that a uniform slowdown helps some scenes and hurts
+others.
+
 ## What we'd do again
 
 - **Keep the slow, readable reference.** It makes a faster result testable.
