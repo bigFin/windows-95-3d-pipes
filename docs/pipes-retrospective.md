@@ -277,6 +277,22 @@ We kept the current shader. The useful next question is how to give
 several naturally ending pipes room in one scene, not how to remove
 the cap while keeping the rest of the growth budget fixed.
 
+#### Giving uncapped pipes less space to wander
+
+We screened smaller lattices while keeping the 193-cell growth budget.
+On 768 scenes held out from the screen, the 8×7×5 grid averaged
+4.55 pipes per scene, compared with 1.91 for the uncapped 8³ grid.
+The share of single-pipe scenes fell from 38% to 1.3%, and the
+median longest pipe was still 114 cells. The flatter 8×8×4 grid
+also produced more pipes, but hit the start-attempt or route limit
+more often before reaching the budget.
+
+If the 12 random start attempts all fail on the 8×7×5 grid, scanning
+for a free cell recovered all seven such holdout scenes and left the
+other 761 unchanged. That does not fix every early ending: six scenes
+still hit the eight-pipe limit before using their cell budget, and
+the cell budget cut off a tip with a legal move in 705 scenes.
+
 ## What we'd do again
 
 - **Keep the slow, readable reference.** It makes a faster result testable.
