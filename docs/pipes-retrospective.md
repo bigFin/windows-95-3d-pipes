@@ -149,6 +149,26 @@ not a benchmark of the new lookup.
 
 Neither indexed route replaced the main shader.
 
+#### A wider look at the weave
+
+The first four previews overstated the gap. At matched growth ticks
+across all 16 seeds, the median **per-scene** ratio of weave to main
+shader foreground pixels was **1.08× at quarter growth, 1.21×
+halfway, and 1.07× when full**. The weave covered more pixels in 9,
+12 and 11 scenes, respectively. The mid-scene difference held up;
+the early and final differences were much smaller than in the first
+sample.
+
+We tried growing the second pipe in a nearby window on the first
+chain before switching to the other chain. The variant retained all
+occupied cells and passed all 8,192 inverse lookups, but it did not
+consistently slow the buildup: among four preview seeds, quarter
+growth ranged from 0.61× to 1.53× the unmodified weave. Reversing
+a route can move its start cap; at full growth the masks differed
+by three pixels in one sample and none in the others. We did not keep the
+reordering. The original weave is still worth testing as an optional
+ray-local renderer; these previews establish appearance, not speed.
+
 ## What we'd do again
 
 - **Keep the slow, readable reference.** It makes a faster result testable.
