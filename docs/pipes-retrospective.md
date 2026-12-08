@@ -247,6 +247,31 @@ across the four checkpoints and 1.3% on llvmpipe. We left the shader
 unchanged: the denser scenes, where the work matters most, were
 essentially unchanged on the GPU.
 
+#### Letting each pipe grow until it gets blocked
+
+We removed the 18–32-move limit from a test copy of the Single shader.
+It kept the same grid, camera, 193-cell scene budget, and clear timing.
+We read the route back from the shader in 18 scenes. Every uncapped
+route that ended before the budget was genuinely blocked (22 endings);
+all 18 scenes still hit the budget. In six scenes, the first pipe used
+the whole budget without a second pipe starting. The capped shader
+showed seven or eight pipes per scene; the uncapped one showed one to
+four. The [observed OSR2 scenes](fidelity-plan.md#single-mode-generation-evidence)
+showed five.
+
+In four side-by-side 4:3 frame sequences, the long first pipe gave the
+uncapped version a more convincing opening in some scenes, but it
+often left the finished scene dominated by one color. The frame at
+one second matched pixel for pixel in all four scenes, and both
+versions still dissolved, reached black, and restarted. In the
+reversed-order benchmark, both versions averaged about 114 ms at
+640×480 on llvmpipe and 6.6 ms at 1080p on the RTX 3090. They render
+different layouts, and the small timing differences did not repeat.
+
+We kept the current shader. The useful next question is how to give
+several naturally ending pipes room in one scene, not how to remove
+the cap while keeping the rest of the growth budget fixed.
+
 ## What we'd do again
 
 - **Keep the slow, readable reference.** It makes a faster result testable.
