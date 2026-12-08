@@ -83,6 +83,27 @@ class ProceduralShaderTest(unittest.TestCase):
     def test_modern_weave_cycle(self):
         self.check_cycle("experiments/pipes-weave-finishes.glsl")
 
+    def test_refractive_glass_cycle(self):
+        self.check_cycle("experiments/pipes-weave-glass.glsl")
+
+    def test_glass_bends_the_transmitted_image(self):
+        path = Path(__file__).parent / "experiments/pipes-weave-glass.glsl"
+        source = path.read_text()
+        debug = "const bool GLASS_DEBUG_TRANSMISSION = false;"
+        self.assertEqual(source.count(debug), 1)
+        bent = source.replace(debug, debug.replace("false", "true"))
+        index = "const float GLASS_IOR = 1.30;"
+        self.assertEqual(bent.count(index), 1)
+        straight = bent.replace(index, index.replace("1.30", "1.0"))
+        for time in (0.0625, 12.0):
+            with self.subTest(time=time):
+                a, b = (render_frame.render(self.helper, s, time) for s in (straight, bent))
+                self.assertEqual(lit_pixels(a), lit_pixels(b))
+                if time == 12.0:
+                    self.assertTrue(a != b, "bending should change which rear pipe is visible")
+                else:
+                    self.assertTrue(a == b, "the first pipe should not see itself in transmission")
+
     def test_standalone_studio_matches_combined_shader(self):
         directory = Path(__file__).parent / "experiments"
         standalone = (directory / "pipes-weave-studio.glsl").read_text()

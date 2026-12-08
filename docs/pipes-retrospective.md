@@ -389,6 +389,38 @@ medians, offscreen at 4K). The slowest checkpoint p95 across the two
 passes was 6.50 ms, 6.62 ms, and 6.89 ms, respectively. All three trials
 preserved the sampled foreground masks, black clear, and layout restart.
 
+#### Refracting other pipes over a black background
+
+The [OverShifted](https://github.com/OverShifted/LiquidGlass) and
+[Archis Vaze](https://github.com/archisvaze/liquid-glass) examples warp an
+image behind the glass. Warping black alone still gives black, so we
+borrowed the idea, not the code or assets. The existing warm and cool
+studio lights give the glass visible edges. For the image behind it, we
+tried two ways to reuse the weave geometry:
+
+- A **layered** version keeps a second hit along the original camera
+  ray. It shows one other pipe through the front pipe, but it does not
+  bend the image.
+- A **refractive** version bends the ray at entry and at an approximate
+  exit, then searches for already-grown geometry from another route.
+  The search is limited to five depth slabs and 20 world units.
+  It does not simulate hollow walls, multiple bounces, or caustics.
+  It drops sideways or backward rays rather than tracing them.
+
+The refractive version was the more convincing look. In a diagnostic
+view that shows flat target colors instead of shading, changing the
+index of refraction from 1.0 to 1.30 changed 5,411 pixel labels at the
+12-second checkpoint (640×360). The front silhouette was unchanged.
+The [close-up](weave-glass-transmission.png) shows the target pipe
+actually bending, not just a brighter edge. Both versions kept the
+sampled silhouettes, black clear, and restart.
+
+In two paired runs on the RTX 3090 at 4K, average checkpoint medians
+were 6.16–6.31 ms for studio enamel, 7.10–7.19 ms for layered glass,
+and 7.58–7.82 ms for refractive glass. Its slowest checkpoint p95 was
+8.66 ms, before desktop presentation overhead. We kept only the
+[refractive shader](../experiments/pipes-weave-glass.glsl) as an option.
+
 ## What we'd do again
 
 - **Keep the slow, readable reference.** It makes a faster result testable.

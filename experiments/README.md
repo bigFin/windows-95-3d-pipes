@@ -56,6 +56,20 @@ or add a `#version` line; PaperToy supplies the preamble. If it still
 fails, copy the first compiler diagnostic, including the editor line
 if shown.
 
+## Liquid-glass pipes
+
+Save or paste the [raw glass shader](https://raw.githubusercontent.com/bigFin/windows-95-3d-pipes/main/experiments/pipes-weave-glass.glsl).
+It keeps the studio weave's growth and layout, but pipe crossings can
+show a bent image of another pipe behind the glass. There is no
+backdrop texture, extra render pass, or PaperToy change. Leave a
+newline after the final `}` when pasting.
+
+[Compare enamel and two glass prototypes](../docs/weave-glass.png) or
+[inspect the bent rays at a crossing](../docs/weave-glass-transmission.png).
+At 4K on an RTX 3090, the refractive version averaged **7.6–7.8 ms** in
+two offscreen runs versus **6.2–6.3 ms** for studio enamel. It is an
+opt-in material, not a faster replacement.
+
 ## Compact blocked-tip walk
 
 Paste [`pipes-dense.glsl`](pipes-dense.glsl) into the PaperToy Library
