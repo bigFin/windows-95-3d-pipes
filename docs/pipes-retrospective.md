@@ -126,6 +126,29 @@ result was flat. An extent check covered 17,600 legal pieces. PaperToy preview
 checkpoints and GPU captures at ordinary, odd, ultrawide and portrait
 sizes matched the prior shader byte for byte.
 
+### Can a cell tell us when it grows?
+
+We modeled two alternatives in which a cell's coordinates give its route
+and growth index without replaying earlier moves. Both used 193 unique
+cells per scene on the same 8³ grid, and both passed inverse lookup
+checks over all 512 cells in each of 16 scenes. We rendered four scenes
+from each at the same early and late growth ticks, using the main
+shader's camera, tube geometry and lighting. This was a visual check,
+not a benchmark of the new lookup.
+
+- **Slab snake:** long straights were easy to get, but all turns landed
+  at a grid wall. The busiest axis carried a median 68% of steps versus
+  37% in the main walk. It looked like rows of parallel tubes.
+- **Parity weave:** two interleaved routes through the volume mixed axes
+  more successfully (43% on the busiest axis), with longer straight
+  runs and fewer tight reversals. It looked more plausible, but in the
+  four rendered samples it had about 2.6 times the median foreground
+  coverage early and 22% more when fully grown. Matching occupied cells
+  did not match the visible buildup. A better growth distribution is
+  worth testing before a shader port.
+
+Neither indexed route replaced the main shader.
+
 ## What we'd do again
 
 - **Keep the slow, readable reference.** It makes a faster result testable.
