@@ -1,5 +1,29 @@
 # Pipes shader experiments
 
+## 4K and ultrawide
+
+All three shaders draw at the resolution PaperToy gives them. The
+compact walk is a smaller scene, not a lower-resolution image. For
+a full-size scene with the most rendering headroom, try the weave.
+
+| Offscreen resolution, RTX 3090 | Default | Compact | Weave |
+| --- | ---: | ---: | ---: |
+| 3840×2160 (4K) | 20.02 ms | 16.44 ms | **6.29 ms** |
+| 5120×1440 (32:9) | 11.59 ms | 9.82 ms | **3.07 ms** |
+
+These are averages of four checkpoint medians from the reverse-order
+confirmation pass. The slowest checkpoint p95 across both 4K passes was
+30.64 ms for the default, 23.66 ms for compact, and 6.65 ms for the
+weave. These are offscreen GPU times, not desktop frame rates, and
+the shaders draw different layouts.
+
+Extra width shows more to the sides without stretching the pipes. At
+equal height, the center crop of each of the seven sampled 32:9 frames
+per shader matched its 16:9 render pixel for pixel, including the clear
+and restart.
+In three fully grown 32:9 frames, the median horizontal span of the
+pipes was about 32% for the default and weave, and 24% for compact.
+
 ## Compact blocked-tip walk
 
 Paste [`pipes-dense.glsl`](pipes-dense.glsl) into the PaperToy Library

@@ -29,6 +29,9 @@ For a different, faster-growing look, try the optional
 [procedural weave](experiments/pipes-weave.glsl).
 For a compact layout where pipes keep going until blocked or the scene
 ends, try the optional [blocked-tip walk](experiments/pipes-dense.glsl).
+On a big or high-refresh display, the weave leaves the most room in the
+[rendering budget](experiments/README.md#4k-and-ultrawide) without shrinking
+the scene like the compact walk.
 The [project retrospective](docs/pipes-retrospective.md) records how we got
 from the OSR2 reference to that tradeoff.
 
