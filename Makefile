@@ -1,4 +1,4 @@
-PYTHON ?= python3
+PYTHON ?= uv run --locked python
 TESTS ?= test_fidelity_generator test_fidelity_generated_replay test_fidelity_visibility
 
 .PHONY: check smoke test observers

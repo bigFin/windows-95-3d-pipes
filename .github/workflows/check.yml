@@ -9,15 +9,27 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      GALLIUM_DRIVER: llvmpipe
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python3 -m unittest
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+      - name: Install native rendering dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri ffmpeg
+      - name: Set up Python
+        run: uv sync --locked
+      - name: Run tests and render smoke check
+        run: make test smoke
       - name: Rebuild the checked-in shader
         run: |
-          python3 src/gen_routes.py --out out/routes.json --grid 5 --seeds 20261205 20261209 20261221
-          python3 validate_routes.py
-          python3 make_shader.py
+          uv run --locked python src/gen_routes.py --out out/routes.json --grid 5 --seeds 20261205 20261209 20261221
+          uv run --locked python validate_routes.py
+          uv run --locked python make_shader.py
           git diff --exit-code -- proto/pipes-shared.glsl

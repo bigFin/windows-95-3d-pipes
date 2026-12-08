@@ -4,6 +4,21 @@ Use synthetic inputs for edit-and-test work. Use the existing Wine captures
 for evidence. Most changes do not need a new Wine build, display, or
 recording.
 
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and
+run `uv sync --locked` from the checkout. The Python tools use only the
+standard library. uv selects Python 3.14; it does not install native
+graphics or video libraries.
+
+On Ubuntu 24.04, use the same native dependencies as CI:
+
+```sh
+sudo apt-get install libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri ffmpeg
+```
+
+The Make targets use `uv run --locked python` by default. For direct
+commands, use `uv run --locked python` in place of `python3` if you have
+not activated `.venv`.
+
 | Need | Command or evidence |
 | --- | --- |
 | Check one slice | `make check TESTS='test_fidelity_mesh test_fidelity_route'` |

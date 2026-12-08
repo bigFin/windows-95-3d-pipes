@@ -215,7 +215,9 @@ class RenderBusy(RuntimeError):
 
 def _prepare_environment() -> None:
     """Point the loader at the trusted Mesa stack without clobbering the caller."""
-    os.environ.setdefault("LIBGL_DRIVERS_PATH", _DRI_PATH)
+    # NixOS exposes Mesa here; elsewhere let Mesa use its own driver search path.
+    if os.path.isdir(_DRI_PATH):
+        os.environ.setdefault("LIBGL_DRIVERS_PATH", _DRI_PATH)
     # llvmpipe is Mesa's pure-software rasteriser. Selecting it keeps output
     # independent of any GPU the caller happens to have.
     os.environ.setdefault("GALLIUM_DRIVER", "llvmpipe")

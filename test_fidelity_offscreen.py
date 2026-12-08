@@ -10,7 +10,9 @@ still imports and its input validation is checked everywhere.
 """
 
 import math
+import os
 import unittest
+from unittest.mock import patch
 
 from fidelity import offscreen
 from fidelity.fixtures import IDENTITY_CAMERA_DISTANCE, NEAR_PROJECTION
@@ -37,6 +39,36 @@ def setUpModule():
         offscreen._Session.get()
     except offscreen.NoGLPath:
         pass
+
+
+class DriverEnvironmentTest(unittest.TestCase):
+    def test_nix_driver_path_is_only_defaulted_when_available(self):
+        for available in (False, True):
+            with self.subTest(available=available), patch.dict(os.environ, {}, clear=True):
+                with patch.object(
+                    offscreen.os.path, "isdir",
+                    side_effect=lambda path: available and path == offscreen._DRI_PATH,
+                ):
+                    offscreen._prepare_environment()
+
+                if available:
+                    self.assertEqual(os.environ["LIBGL_DRIVERS_PATH"], offscreen._DRI_PATH)
+                else:
+                    self.assertNotIn("LIBGL_DRIVERS_PATH", os.environ)
+
+    def test_caller_driver_path_is_preserved(self):
+        for available in (False, True):
+            for override in ("/caller/dri", ""):
+                with self.subTest(available=available, override=override), patch.dict(
+                    os.environ, {"LIBGL_DRIVERS_PATH": override}, clear=True,
+                ):
+                    with patch.object(
+                        offscreen.os.path, "isdir",
+                        side_effect=lambda path: available and path == offscreen._DRI_PATH,
+                    ):
+                        offscreen._prepare_environment()
+
+                    self.assertEqual(os.environ["LIBGL_DRIVERS_PATH"], override)
 
 
 class InputValidationTest(unittest.TestCase):
