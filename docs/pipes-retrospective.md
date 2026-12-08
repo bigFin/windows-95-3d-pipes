@@ -169,6 +169,34 @@ by three pixels in one sample and none in the others. We did not keep the
 reordering. The original weave is still worth testing as an optional
 ray-local renderer; these previews establish appearance, not speed.
 
+#### Timing the ray-local weave
+
+We built a one-file GLSL fixture that enumerates the cells along a ray
+and looks up their growth indices. It tested four fixed weave scene
+descriptors (368 bytes including the shared local motifs), not a baked
+list of every cell. Descriptor generation was outside the benchmark:
+this is a renderer experiment, not a new procedural release.
+
+The indexed lookup matched all 2,048 fixture cells. On 1,220 synthetic
+rays the candidate bounds agreed with a 512-cell scan. At the tested
+PaperToy checkpoints and on both benchmark backends, the ray-local
+fixture matched the pixels of a renderer that draws **the same weave**
+in growth order, including the visible tip, dissolve and restart.
+
+| Offscreen renderer | Growth-order weave scan | Ray-local weave |
+| --- | ---: | ---: |
+| Ryzen 5 5600X, 4-thread llvmpipe, 640×480 | 22.21 ms | 14.50 ms |
+| RTX 3090, 1920×1080 | 1.46 ms | 1.12 ms |
+
+These are averages of the four checkpoint medians. The ray-local
+fixture was slower at the early checkpoint, when the scan had little
+geometry to visit, and faster at all three fully grown checkpoints.
+The production shader measured 113.44 ms and 6.60 ms in that run, but
+it drew different layouts and generated routes at runtime. That
+comparison shows room for improvement, not how fast a fully procedural
+weave will run. The next test is to generate the small descriptors
+from the clear seed inside the shader and measure that cost too.
+
 ## What we'd do again
 
 - **Keep the slow, readable reference.** It makes a faster result testable.
