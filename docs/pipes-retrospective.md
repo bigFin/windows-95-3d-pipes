@@ -259,6 +259,11 @@ showed seven or eight pipes per scene; the uncapped one showed one to
 four. The [observed OSR2 scenes](fidelity-plan.md#single-mode-generation-evidence)
 showed five.
 
+A CPU model matched all 36 shader traces across both versions. Over
+1,024 consecutive uncapped scenes, the median was two pipes, and the
+budget cut off a tip with a legal move in 1,009 scenes. Removing the
+per-pipe limit mostly shifted the forced stop to the end of the scene.
+
 In four side-by-side 4:3 frame sequences, the long first pipe gave the
 uncapped version a more convincing opening in some scenes, but it
 often left the finished scene dominated by one color. The frame at
