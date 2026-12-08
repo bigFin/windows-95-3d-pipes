@@ -99,6 +99,11 @@ closes the growing and finished tips. See the
 [4K before and after](../docs/weave-closed-tips.png). Leave a newline
 after the last `}` when you paste it.
 
+If corners look jagged, try rendering at your display's native
+resolution instead of enlarging a smaller render. The
+[corner comparison](../docs/weave-corner-sampling.png) shows the
+same bends at native 4K, upscaled, and antialiased.
+
 The earlier [`pipes-weave-polished.glsl`](pipes-weave-polished.glsl)
 keeps the same layouts, colors, and timing but uses finer elbow
 outlines and smooths the stepped highlights. In two 4K runs on the

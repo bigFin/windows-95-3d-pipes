@@ -450,6 +450,31 @@ about 6.2–6.3 ms in two offscreen passes. We kept the palette, lighting,
 route layout, and growth clock fixed. The existing materials are
 unchanged while we establish the solid weave as the base.
 
+#### Separating corner stair-steps from missing geometry
+
+We compared the solid weave at native 4K, at 1080p enlarged to 4K,
+and at 8K averaged down to 4K. The enlargement made the stair-steps
+more visible. Increasing the elbow outline from eight to 24 segments
+changed only 650–758 foreground/background pixels per 4K frame in two
+matched scenes, and it did not remove the steps. Offscreen stills
+cannot tell us whether a compositor is also tearing during motion.
+[Compare the same corners at 2× magnification](weave-corner-sampling.png).
+
+Tracing four quarter-pixel rays only where neighboring center rays
+disagree about route or change depth sharply made the contour
+much closer to the 8K reference. The mean RGB error on pixels partly
+covered by a pipe fell from 22–25 to 2.6–3.1 levels out of 255.
+This is a comparison to a same-geometry 2×2 reference, not to
+the original saver. The dissolve still uses its original output-pixel
+tiles, and the clear still reached black.
+
+The adaptive version averaged 10.05–10.18 ms at 4K on the RTX 3090
+versus 6.15–6.21 ms for the solid baseline. Narrowing the trigger saved
+less than a millisecond and missed more of the edge. Two diagonal
+samples cost 8.41 ms in one pass but had greater edge error than four
+samples. We kept both as prototypes and recommend native output
+rendering before adding that cost to the base shader.
+
 ## What we'd do again
 
 - **Keep the slow, readable reference.** It makes a faster result testable.
