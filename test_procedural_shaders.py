@@ -19,6 +19,15 @@ def lit_pixels(rgba):
             if rgba[i] or rgba[i + 1] or rgba[i + 2]}
 
 
+class PasteableSourceTest(unittest.TestCase):
+    def test_shaders_end_with_newline_for_papertoy_postamble(self):
+        root = Path(__file__).parent
+        for folder in ("proto", "experiments"):
+            for source in sorted((root / folder).glob("pipes-*.glsl")):
+                with self.subTest(source=source.name):
+                    self.assertTrue(source.read_bytes().endswith(b"\n"))
+
+
 class ProceduralShaderTest(unittest.TestCase):
     def setUp(self):
         candidate = os.environ.get(render_frame.ENV_HELPER)

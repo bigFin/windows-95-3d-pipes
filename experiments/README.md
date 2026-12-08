@@ -47,10 +47,14 @@ for the techniques we tried and why contact shadows stayed a prototype.
 If PaperToy rejects the combined file, try the
 [plain-text studio-only shader](https://raw.githubusercontent.com/bigFin/windows-95-3d-pipes/main/experiments/pipes-weave-studio.glsl).
 It has the same studio finish without conditional shader code. Open the
-raw link and copy all the text, or save it as a `.glsl` file. Do not
-include Markdown fences or add a `#version` line; PaperToy supplies the
-GLSL preamble. If it still fails, copy the first compiler diagnostic,
-including the editor line if shown.
+raw link and save it as `.glsl`, or replace the entire editor draft with
+the raw text. Leave a newline after the final `}`. If the diagnostic is
+`unexpected HASH_TOKEN` at the end of the file, press Enter after that
+brace and validate again: the tested PaperToy version needs the newline
+before its own final GLSL directives. Do not include Markdown fences
+or add a `#version` line; PaperToy supplies the preamble. If it still
+fails, copy the first compiler diagnostic, including the editor line
+if shown.
 
 ## Compact blocked-tip walk
 
