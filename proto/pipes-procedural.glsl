@@ -153,7 +153,10 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec3 ray = vec3(p, -1.0);
     vec3 inverseRay = mix(vec3(1.0), vec3(-1.0), lessThan(ray, vec3(0.0)))
                     / max(abs(ray), vec3(0.0000001));
-    if (!pipesBox(eye, inverseRay, vec3(-24.8), vec3(24.8), 100.0)) return;
+    // Links stop at the centers of the outer cells; they never extend
+    // half a step past a grid face. Pad the center bounds for the tube.
+    const vec3 latticeBounds = vec3(3.5 * PIPES_STEP + PIPES_RADIUS + 0.002);
+    if (!pipesBox(eye, inverseRay, -latticeBounds, latticeBounds, 100.0)) return;
     int visible = min(PIPES_TICKS, int(phase * (float(PIPES_TICKS) / PIPES_GROW)));
     uint used[16];
     for (int i = 0; i < 16; ++i) used[i] = 0u;

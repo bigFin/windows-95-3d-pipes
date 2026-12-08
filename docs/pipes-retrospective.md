@@ -110,6 +110,22 @@ it up and looking it up did not pay off. Both results support leaving
 the main shader alone and looking for ways to avoid replaying the whole
 route per pixel rather than adding another layer of culling.
 
+### Reject rays before starting the walk
+
+The old scene box padded every outer cell by half a grid step as well
+as the pipe radius. No legal link reaches that extra half-step: the
+grid stops at the outer cell centers. The endpoints of turns stay
+inside those same bounds, so we kept the radius and a numerical guard
+but removed the half-step. At 1080p this rejects side rays before
+they calculate any of the layout. The tested 640×480 view sits almost
+entirely inside the tighter box and gets little benefit.
+
+Two matched offscreen runs cut RTX 3090 render time by 16–18%; the
+confirmation went from 7.87 to 6.61 ms at 1080p. The 640×480 llvmpipe
+result was flat. An extent check covered 17,600 legal pieces. PaperToy preview
+checkpoints and GPU captures at ordinary, odd, ultrawide and portrait
+sizes matched the prior shader byte for byte.
+
 ## What we'd do again
 
 - **Keep the slow, readable reference.** It makes a faster result testable.
