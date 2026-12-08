@@ -26,7 +26,9 @@ for Multiple mode or for a lighter shader with denser, precomputed layouts.
 The [block-routing experiment](experiments/README.md) also generates fresh
 layouts and renders faster, but makes more short bends than the main shader.
 For a different, faster-growing look, try the optional
-[procedural weave](experiments/pipes-weave.glsl).
+[procedural weave](experiments/pipes-weave.glsl), or its
+[polished version](experiments/pipes-weave-polished.glsl) for smoother
+bends on a large display.
 For a compact layout where pipes keep going until blocked or the scene
 ends, try the optional [blocked-tip walk](experiments/pipes-dense.glsl).
 On a big or high-refresh display, the weave leaves the most room in the

@@ -308,6 +308,26 @@ the gain, and the two shaders render different layouts. We kept
 the [compact walk](../experiments/pipes-dense.glsl) as an experiment,
 not as a replacement for the default.
 
+#### Smoothing the weave's elbows
+
+The weave originally used four straight pieces and rounded joins
+for each quarter turn. At 4K, the bends showed bands where the
+surface direction changed abruptly. We first shaded the elbow as
+if its centerline were a smooth circular arc. That removed most
+of the banding without changing a sampled silhouette. Increasing
+the outline from four to eight pieces rounded off the corners
+that were still visible at the edge.
+
+The [polished weave](../experiments/pipes-weave-polished.glsl) keeps the
+same layouts, palette, and growth clock. At 640×360, the finer elbows
+changed at most 68 foreground/background pixels per sampled frame.
+The clear still reached black and the next layout grew back.
+Both weave versions averaged about 6.2 ms at 4K on the RTX 3090 in
+two passes. Software measurements were noisier; two follow-up passes
+at 640×480 put both around 15 ms on four-thread llvmpipe, with the
+ordering flipping between passes. This is a visual upgrade, not a
+speed claim or a change to the default.
+
 ## What we'd do again
 
 - **Keep the slow, readable reference.** It makes a faster result testable.

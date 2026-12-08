@@ -42,8 +42,9 @@ belong in the slow path below.
 checkpoint tool. It does not start Wine or a capture. The repository tests
 can skip PaperToy-dependent checks unless `PAPERTOY_GLSL_HELPER` points to an
 already available validator. With that variable set, run
-`make check TESTS=test_procedural_shaders` to render the main, weave, and
-compact shaders through growth, dissolve, clear, and restart. The observer tests
+`make check TESTS=test_procedural_shaders` to render the main, weave,
+polished weave, and compact shaders through growth, dissolve, clear,
+and restart. The observer tests
 may need `WINE110_TREE` for pinned-source checks and a working X11 toolchain
 and Xvfb for live sampler checks. Report skips instead of treating them as passes.
 

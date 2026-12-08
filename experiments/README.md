@@ -42,6 +42,12 @@ for the route and visual comparisons.
 
 ## Procedural weave
 
+For large displays, try [`pipes-weave-polished.glsl`](pipes-weave-polished.glsl).
+It keeps the same layouts, colors, and timing but uses finer elbow
+outlines and smooths the stepped highlights. In two 4K runs on the
+RTX 3090, both versions averaged about 6.2 ms per frame across the
+timed checkpoints. The original weave remains available below.
+
 Paste [`pipes-weave.glsl`](pipes-weave.glsl) into the PaperToy Library,
 or put it in a watched shader folder. It uses two interleaved networks.
 At each clear it generates a
