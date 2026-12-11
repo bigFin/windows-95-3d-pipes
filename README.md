@@ -30,8 +30,10 @@ For a different, faster-growing look, try the optional
 and closes the pipe tips, without the studio or glass finish.
 For studio highlights or brushed metal, try the optional
 [modern finishes](experiments/pipes-weave-finishes.glsl).
-For transparent pipes that bend the view of other pipes, try the
-[liquid-glass experiment](experiments/pipes-weave-glass.glsl).
+For futuristic refractive glass pipes with closed tips and chromatic
+dispersion, try the [liquid-glass weave](experiments/pipes-weave-liquid-glass.glsl)
+(the earlier monochrome prototype remains in
+[`experiments/pipes-weave-glass.glsl`](experiments/pipes-weave-glass.glsl)).
 For a compact layout where pipes keep going until blocked or the scene
 ends, try the optional [blocked-tip walk](experiments/pipes-dense.glsl).
 On a big or high-refresh display, the weave leaves the most room in the

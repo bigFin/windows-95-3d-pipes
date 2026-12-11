@@ -61,18 +61,28 @@ if shown.
 
 ## Liquid-glass pipes
 
-Save or paste the [raw glass shader](https://raw.githubusercontent.com/bigFin/windows-95-3d-pipes/main/experiments/pipes-weave-glass.glsl).
-It keeps the studio weave's growth and layout, but pipe crossings can
-show a bent image of another pipe behind the glass. There is no
-backdrop texture, extra render pass, or PaperToy change. Leave a
-newline after the final `}` when pasting. This experiment still uses the
-older open-tip geometry.
+For the closed-tip futuristic look, save or paste the
+[futuristic liquid-glass shader](https://raw.githubusercontent.com/bigFin/windows-95-3d-pipes/main/experiments/pipes-weave-liquid-glass.glsl).
+It builds on the [solid weave's](pipes-weave-solid.glsl) closed spherical
+caps and adds seamless capsule refraction across both endpoints,
+three-channel RGB chromatic dispersion at crossings, internal back-wall
+reflections, self-refraction for looping routes, a subtle animated surface
+shimmer, and a soft luminous meniscus on the active growing tip. No texture,
+feedback buffer, or PaperToy change is required. Leave a newline after the
+final `}` when pasting.
 
-[Compare enamel and two glass prototypes](../docs/weave-glass.png) or
-[inspect the bent rays at a crossing](../docs/weave-glass-transmission.png).
-At 4K on an RTX 3090, the refractive version averaged **7.6–7.8 ms** in
-two offscreen runs versus **6.2–6.3 ms** for studio enamel. It is an
-opt-in material, not a faster replacement.
+[Compare solid, earlier glass, and liquid glass](../docs/weave-liquid-glass.png)
+or inspect [native 4K crossings and seamless caps](../docs/weave-liquid-glass-detail.png).
+In two paired offscreen passes on an RTX 3090 at 4K, it averaged
+**10.1–10.2 ms** (slowest checkpoint p95 **12.8 ms**) versus **6.1–6.2 ms**
+for the solid weave and **7.7–7.8 ms** for the earlier glass shader. At
+5120×1440 (32:9), it averaged **5.41 ms** versus **2.99 ms** for the solid
+weave.
+
+The earlier open-tip [refractive glass shader](https://raw.githubusercontent.com/bigFin/windows-95-3d-pipes/main/experiments/pipes-weave-glass.glsl)
+remains available as a lighter monochrome fallback.
+[Compare enamel and two earlier glass prototypes](../docs/weave-glass.png)
+or [inspect the bent rays at a crossing](../docs/weave-glass-transmission.png).
 
 ## Compact blocked-tip walk
 

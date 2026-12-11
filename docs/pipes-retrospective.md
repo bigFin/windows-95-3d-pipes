@@ -475,6 +475,41 @@ samples cost 8.41 ms in one pass but had greater edge error than four
 samples. We kept both as prototypes and recommend native output
 rendering before adding that cost to the base shader.
 
+#### Rebuilding liquid glass on the closed-tip base
+
+The earlier refractive glass shader still used open tips and looked dim
+over a pure black background because two studio panels left most reflection
+angles dark. We built
+[`pipes-weave-liquid-glass.glsl`](../experiments/pipes-weave-liquid-glass.glsl)
+on the closed-tip solid weave base and fixed the optics in four steps:
+
+- **Seamless capsule refraction.** Blending cylinder and sphere weights
+  across an end cap pinched the refracted image at the equator. Solving the
+  far intersection of an exact unit half-capsule (cap sphere for `z >= 0`,
+  barrel cylinder for `z <= 0`) shares points and normals across the join
+  and removed the seam completely in 1:1 4K crops.
+- **Internal back-wall reflections and Beer-Lambert tint.** Evaluating a
+  five-panel architectural light dome on both the front surface and the
+  internal back wall gives glass tubes crisp double-wall meniscus
+  highlights without lifting the black canvas.
+- **Chromatic dispersion with low register pressure.** Tracing three
+  inlined R/G/B calls took 21.8 ms at 4K on the RTX 3090. Moving the
+  channels into one compact loop dropped that to 14.2 ms, and skipping
+  red/blue traces when the green ray's bounding-box pass saw no nearby
+  occupied cell brought it to **10.10–10.20 ms** (slowest checkpoint p95
+  12.83 ms; 5.41 ms at 5120×1440) while matching the unconditional
+  three-channel render on 99.99% of sampled 720p pixels.
+- **Same-route crossings and liquid motion.** Skipping only adjacent ticks
+  (`abs(tick - emittingTick) <= 1`) lets looping routes refract themselves.
+  A damped axial capillary wave and a smooth tip glow that tapers to zero
+  before the cell join add motion without breaking silhouettes.
+
+[Compare solid, earlier glass, and liquid glass](weave-liquid-glass.png)
+or inspect [native 4K crossings and caps](weave-liquid-glass-detail.png).
+Across eight checkpoints (growth, dissolve, clear, and restart), the
+foreground mask matched `pipes-weave-solid.glsl` with 0 pixel mismatches.
+Both earlier shaders remain intact as fallbacks.
+
 ## What we'd do again
 
 - **Keep the slow, readable reference.** It makes a faster result testable.

@@ -106,7 +106,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         green, red = b"\x00\xff\x00\xff", b"\xff\x00\x00\xff"
         directory = Path(__file__).parent / "experiments"
         for mode, expected in (("polished", (green, green, green)),
-                               ("solid", (green, red, green))):
+                               ("solid", (green, red, green)),
+                               ("liquid-glass", (green, red, green))):
             with self.subTest(mode=mode):
                 source = (directory / f"pipes-weave-{mode}.glsl").read_text()
                 scene = source.split("void mainImage(", 1)[0] + fixture
@@ -119,6 +120,43 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 
     def test_refractive_glass_cycle(self):
         self.check_cycle("experiments/pipes-weave-glass.glsl")
+
+    def test_liquid_glass_cycle(self):
+        self.check_cycle("experiments/pipes-weave-liquid-glass.glsl")
+
+    def test_liquid_glass_bends_and_disperses_over_solid_silhouette(self):
+        directory = Path(__file__).parent / "experiments"
+        solid = (directory / "pipes-weave-solid.glsl").read_text()
+        source = (directory / "pipes-weave-liquid-glass.glsl").read_text()
+        debug = "const bool GLASS_DEBUG_TRANSMISSION = false;"
+        index = "const float GLASS_IOR = 1.46;"
+        dispersion = "const float GLASS_DISPERSION = 0.065;"
+        self.assertEqual(source.count(debug), 1)
+        self.assertEqual(source.count(index), 1)
+        self.assertEqual(source.count(dispersion), 1)
+
+        solid_full = render_frame.render(self.helper, solid, 12.0)
+        liquid_full = render_frame.render(self.helper, source, 12.0)
+        self.assertEqual(lit_pixels(liquid_full), lit_pixels(solid_full),
+                         "liquid glass must keep the closed-tip solid silhouette")
+
+        no_disp = render_frame.render(
+            self.helper, source.replace(dispersion, "const float GLASS_DISPERSION = 0.0;"), 12.0
+        )
+        self.assertEqual(lit_pixels(no_disp), lit_pixels(liquid_full))
+        self.assertTrue(no_disp != liquid_full,
+                        "chromatic dispersion should change refracted crossings")
+
+        bent = source.replace(debug, "const bool GLASS_DEBUG_TRANSMISSION = true;")
+        straight = bent.replace(index, "const float GLASS_IOR = 1.0;")
+        for time in (0.0625, 12.0):
+            with self.subTest(time=time):
+                a, b = (render_frame.render(self.helper, s, time) for s in (straight, bent))
+                self.assertEqual(lit_pixels(a), lit_pixels(b))
+                if time == 12.0:
+                    self.assertTrue(a != b, "bending should change which rear pipe is visible")
+                else:
+                    self.assertTrue(a == b, "a single-cell pipe should not refract itself")
 
     def test_glass_bends_the_transmitted_image(self):
         path = Path(__file__).parent / "experiments/pipes-weave-glass.glsl"
